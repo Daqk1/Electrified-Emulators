@@ -40,12 +40,7 @@ body {
 }
 
 .grid-stage {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
-  z-index: 1;
+  display: none;
 }
 
 .container-stage {
@@ -66,8 +61,15 @@ body {
 
 .login-container {
   position: relative;
-  width: 100%;
-  min-height: 100vh;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+
+  background-color: #1e1e24;
+  background-image: url("/login-background.png");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 #headerSVG {
@@ -82,9 +84,12 @@ body {
   top: 45%;
   left: 50%;
   transform: translate(-50%, -50%);
+
   display: flex;
   flex-direction: column;
   gap: 20px;
+
+  z-index: 10;
 }
 
 .login-form input {
@@ -185,7 +190,9 @@ body {
   font-weight: bold;
   line-height: 1;
   cursor: pointer;
-  transition: background-color 0.2s ease, transform 0.2s ease;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
 }
 
 .add-project-button:hover {
@@ -436,6 +443,7 @@ body {
 .assignment-empty {
   color: #b5bdc7;
 }
+
 .assignment-create-header {
   display: flex;
   align-items: center;
@@ -489,4 +497,22 @@ body {
   color: #ff7777;
   font-family: Arial, sans-serif;
   font-size: 14px;
+}
+.addGrade {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+
+  width: 350px;
+  padding: 25px;
+
+  background-color: #26262e;
+  color: white;
+
+  border: none;
+  border-radius: 12px;
+}
+
+.addGrade::backdrop {
+  background-color: rgba(0, 0, 0, 0.6);
 }
