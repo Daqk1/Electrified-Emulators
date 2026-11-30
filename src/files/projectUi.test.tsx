@@ -27,11 +27,11 @@ describe("project file UI", () => {
       },
     });
     await waitFor(() =>
-      expect(screen.getByText("Components:")).toHaveTextContent("5"),
+      expect(screen.getByRole("img", { name: "Circuit schematic" }).querySelectorAll(".circuit-comp")).toHaveLength(5),
     );
-    expect(screen.getByText("Nets / Wires:")).toHaveTextContent("5");
+    expect(screen.getByRole("img", { name: "Circuit schematic" }).querySelectorAll(".circuit-wire")).toHaveLength(5);
     expect(input.value).toBe("");
-    fireEvent.click(screen.getByRole("tab", { name: "Netlist / Nodes" }));
+    fireEvent.click(screen.getByRole("button", { name: "Netlist" }));
     expect(screen.getByLabelText("Circuit netlist").textContent).toContain(
       "0 (GND) N001",
     );
@@ -39,7 +39,7 @@ describe("project file UI", () => {
   it("keeps the current circuit on malformed import and shows a focused, keyboard-accessible modal", async () => {
     render(<App />);
     fireEvent.click(screen.getByRole("button", { name: "Resistor (R)" }));
-    const load = screen.getByRole("button", { name: /Load$/ });
+    const load = screen.getByText("Import", { selector: "summary" });
     load.focus();
     const alert = vi.spyOn(window, "alert").mockImplementation(() => {});
     fireEvent.change(screen.getByLabelText("Load circuit JSON"), {
@@ -49,7 +49,7 @@ describe("project file UI", () => {
     });
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("components and wires arrays");
-    expect(screen.getByText("Components:")).toHaveTextContent("1");
+    expect(screen.getByRole("img", { name: "Circuit schematic", hidden: true }).querySelectorAll(".circuit-comp")).toHaveLength(1);
     expect(screen.getByRole("button", { name: "Close notice" })).toHaveFocus();
     fireEvent.keyDown(screen.getByRole("button", { name: "Close notice" }), {
       key: "Tab",
@@ -67,10 +67,13 @@ describe("project file UI", () => {
       target: { files: [new File([JSON.stringify(legacy)], "circuit.json")] },
     });
     await waitFor(() =>
-      expect(screen.getByText("Components:")).toHaveTextContent("5"),
+      expect(screen.getByRole("img", { name: "Circuit schematic" }).querySelectorAll(".circuit-comp")).toHaveLength(5),
     );
+    fireEvent.click(screen.getByText("Export", { selector: "summary" }));
     fireEvent.click(screen.getByRole("button", { name: /SVG$/ }));
-    fireEvent.click(screen.getByRole("button", { name: /JSON$/ }));
+    fireEvent.click(screen.getByText("Export", { selector: "summary" }));
+    fireEvent.click(screen.getByRole("button", { name: "Save JSON" }));
+    fireEvent.click(screen.getByText("Export", { selector: "summary" }));
     fireEvent.click(screen.getByRole("button", { name: /PNG$/ }));
     expect(downloadSvg).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -83,6 +86,7 @@ describe("project file UI", () => {
     vi.mocked(downloadSvg).mockImplementation(() => {
       throw new Error("Download unavailable");
     });
+    fireEvent.click(screen.getByText("Export", { selector: "summary" }));
     fireEvent.click(screen.getByRole("button", { name: /SVG$/ }));
     expect(await screen.findByRole("alertdialog")).toHaveTextContent(
       "Download unavailable",

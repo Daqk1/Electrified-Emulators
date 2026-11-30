@@ -38,6 +38,40 @@ describe('pin rotation', () => {
 });
 
 describe('orthogonal route and distances', () => {
+  it('uses extra bends to clear a maze of component bodies with stroke clearance', () => {
+    const from = { x: 0, y: 0 };
+    const to = { x: 100, y: 100 };
+    const obstacles = [
+      { left: -10, right: 30, top: 20, bottom: 40 },
+      { left: -10, right: 30, top: -40, bottom: -20 },
+      { left: 80, right: 110, top: 60, bottom: 80 },
+      { left: 80, right: 110, top: 120, bottom: 140 },
+      { left: 55, right: 65, top: -10, bottom: 110 },
+    ];
+    const route = wireRoute(from, to, obstacles);
+    expect(route.length).toBeGreaterThan(4);
+    expect(route[0]).toEqual(from);
+    expect(route.at(-1)).toEqual(to);
+    for (let index = 1; index < route.length; index++) {
+      const a = route[index - 1]!;
+      const b = route[index]!;
+      expect(a.x === b.x || a.y === b.y).toBe(true);
+      for (const obstacle of obstacles) {
+        const overlaps = a.y === b.y
+          ? a.y > obstacle.top - 2 && a.y < obstacle.bottom + 2
+            && Math.max(a.x, b.x) > obstacle.left - 2 && Math.min(a.x, b.x) < obstacle.right + 2
+          : a.x > obstacle.left - 2 && a.x < obstacle.right + 2
+            && Math.max(a.y, b.y) > obstacle.top - 2 && Math.min(a.y, b.y) < obstacle.bottom + 2;
+        expect(overlaps).toBe(false);
+      }
+    }
+    expect(wirePath(from, to, obstacles).match(/[ML]/g)).toHaveLength(route.length);
+  });
+  it('returns no path when an endpoint is enclosed by a component', () => {
+    const obstacles = [{ left: -10, right: 10, top: -10, bottom: 10 }];
+    expect(wireRoute({ x: 0, y: 0 }, { x: 100, y: 100 }, obstacles)).toEqual([]);
+    expect(wirePath({ x: 100, y: 100 }, { x: 0, y: 0 }, obstacles)).toBe('');
+  });
   it('uses exactly three midpoint-X segments in both directions', () => {
     const from = { x: 10, y: 20 };
     const to = { x: 90, y: 100 };

@@ -4,6 +4,7 @@ import { App } from '../App';
 import { mockSvgRect } from '../test/svg';
 
 export function setupEditor() {
+  window.history.replaceState(null, '', '/editor');
   const view = render(<App />);
   const svg = screen.getByRole('img', { name: 'Circuit schematic' }) as unknown as SVGSVGElement;
   mockSvgRect(svg);
@@ -21,7 +22,7 @@ export function dropPart(svg: SVGSVGElement, type: string, x: number, y: number)
 describe('viewport interactions', () => {
   it.each(['middle', 'alt', 'drag'])('pans with %s and releases capture on cancellation', (mode) => {
     const { svg, root } = setup();
-    if (mode === 'drag') fireEvent.click(screen.getByRole('button', { name: 'Drag' }));
+    if (mode === 'drag') fireEvent.click(screen.getByRole('button', { name: 'Pan' }));
     fireEvent.pointerDown(svg, { ...primary, button: mode === 'middle' ? 1 : 0, altKey: mode === 'alt', clientX: 600, clientY: 300 });
     expect(svg.hasPointerCapture(1)).toBe(true);
     expect(svg).toHaveStyle({ cursor: 'grabbing' });
@@ -39,21 +40,21 @@ describe('viewport interactions', () => {
     fireEvent(svg, wheel);
     expect(wheel.defaultPrevented).toBe(true);
     expect(root).toHaveAttribute('transform', 'translate(280, 190) scale(1.1)');
-    fireEvent.click(screen.getByRole('button', { name: '100%' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Reset view' }));
     expect(root).toHaveAttribute('transform', 'translate(300, 200) scale(1)');
     fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
     expect(root).toHaveAttribute('transform', 'translate(280, 180) scale(1.2)');
     for (let index = 0; index < 25; index++) fireEvent.click(screen.getByRole('button', { name: 'Zoom out' }));
-    expect(screen.getByText('Zoom:')).toHaveTextContent('20%');
+    expect(screen.getByLabelText('Current zoom')).toHaveTextContent('20%');
   });
   it('changes tools using shortcuts and toggles snap without hiding the grid', () => {
     const { svg } = setup();
-    for (const [key, text] of [['w', 'Smart Pin-to-Pin Wiring'], ['h', 'Canvas Dragging'], ['v', 'Select & Move'], [' ', 'Canvas Dragging']]) {
+    for (const [key, text] of [['w', 'Wire'], ['h', 'Pan'], ['v', 'Select'], [' ', 'Pan']] as const) {
       fireEvent.keyDown(window, { key });
-      expect(screen.getByText(`Tool: ${text}`)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: text })).toHaveAttribute('aria-pressed', 'true');
     }
-    fireEvent.click(screen.getByRole('button', { name: /Grid: 20px/ }));
-    expect(screen.getByText('Disabled')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Snap to grid' }));
+    expect(screen.getByRole('button', { name: 'Snap to grid' })).toHaveAttribute('aria-pressed', 'false');
     expect(svg.querySelector('[data-layer="grid"]')).not.toBeNull();
   });
 });
@@ -81,13 +82,13 @@ describe('placement and transforms', () => {
     expect(symbol.firstElementChild).toHaveAttribute('transform', 'rotate(90)');
     fireEvent.keyDown(window, { key: 'Backspace' });
     expect(svg.querySelector('.circuit-comp')).toBeNull();
-    expect(screen.getByText('Components:')).toHaveTextContent('0');
+    expect(svg.querySelectorAll('.circuit-comp')).toHaveLength(0);
   });
   it('drops parts using SVG offsets, preserves free coordinates with snap off, and ignores unknown types', () => {
     const { svg } = setup();
     dropPart(svg, 'capacitor', 693, 357);
     expect(svg.querySelector('.circuit-comp')).toHaveAttribute('transform', 'translate(140, 100)');
-    fireEvent.click(screen.getByRole('button', { name: /Grid: 20px/ }));
+    fireEvent.click(screen.getByRole('button', { name: 'Snap to grid' }));
     dropPart(svg, 'led', 793, 377);
     expect(svg.querySelectorAll('.circuit-comp')[1]).toHaveAttribute('transform', 'translate(233, 125)');
     dropPart(svg, '__proto__', 0, 0);
@@ -126,18 +127,18 @@ describe('wiring interactions', () => {
     };
     return { ...view, click };
   }
-  it('starts from Drag-tool pins, snaps previews at radius 18 and completes only inside radius 12', () => {
+  it('starts from Pan-tool pins, snaps previews at radius 18 and completes only inside radius 12', () => {
     const { svg, click } = wireSetup();
-    fireEvent.click(screen.getByRole('button', { name: 'Drag' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Pan' }));
     click(690, 352);
-    expect(screen.getByText('Tool: Smart Pin-to-Pin Wiring')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Wire' })).toHaveAttribute('aria-pressed', 'true');
     fireEvent.pointerMove(svg, { ...primary, clientX: 830, clientY: 468 });
     expect(svg.querySelector('.circuit-wire-preview')).toHaveAttribute('d', 'M 130 100 L 200 100 L 200 200 L 270 200');
     expect(svg.querySelector('.snap-target')).not.toBeNull();
     click(830, 452);
     expect(svg.querySelectorAll('.circuit-wire')).toHaveLength(1);
     expect(svg.querySelector('.circuit-wire-preview')).toBeNull();
-    expect(screen.getByText('Nets / Wires:')).toHaveTextContent('1');
+    expect(svg.querySelectorAll('.circuit-wire')).toHaveLength(1);
     click(830, 452);
     click(690, 352);
     expect(svg.querySelectorAll('.circuit-wire')).toHaveLength(1);
@@ -188,30 +189,36 @@ describe('inspector and netlist', () => {
   it('edits label/value without shortcuts firing, updates SVG and netlist, and rotates by shortcut', () => {
     const { svg } = setup();
     fireEvent.click(screen.getByRole('button', { name: 'Resistor (R)' }));
-    const label = screen.getByRole('textbox', { name: 'Identifier / Label' });
-    const value = screen.getByRole('textbox', { name: 'Component Value' });
+    const label = screen.getByRole('textbox', { name: 'Label' });
+    const value = screen.getByRole('textbox', { name: 'Value' });
     fireEvent.change(label, { target: { value: 'LOAD' } });
     fireEvent.change(value, { target: { value: '220Ω' } });
     fireEvent.keyDown(value, { key: 'r' });
     expect(svg.querySelector('.circuit-comp')?.textContent).toBe('LOAD220Ω');
     expect(svg.querySelector('.circuit-comp')?.firstElementChild).toHaveAttribute('transform', 'rotate(0)');
     fireEvent.keyDown(window, { key: 'r' });
-    expect(screen.getByText('90°')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('tab', { name: 'Netlist / Nodes' }));
+    fireEvent.click(screen.getByText('Advanced'));
+    expect(screen.getByText('90°')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Netlist' }));
     expect(screen.getByLabelText('Circuit netlist')).toHaveTextContent('LOAD N001 N002 220Ω');
     expect(screen.getByLabelText('Circuit netlist').textContent).not.toContain('OPEN');
   });
-  it('updates pin status after wiring and netlist after delete while the tab remains open', () => {
+  it('updates pin status and prevents deletion while the netlist dialog is open', () => {
     const { svg } = setup();
     dropPart(svg, 'resistor', 660, 352); dropPart(svg, 'resistor', 860, 452);
     fireEvent.pointerDown(svg, { ...primary, button: 0, clientX: 690, clientY: 352 });
     fireEvent.pointerDown(svg, { ...primary, button: 0, clientX: 830, clientY: 452 });
+    fireEvent.click(screen.getByText('Advanced'));
     expect(screen.getByText('Connected')).toHaveStyle({ color: '#06d6a0' });
     expect(screen.getByText('Open')).toHaveStyle({ color: '#ef476f' });
-    fireEvent.click(screen.getByRole('tab', { name: 'Netlist / Nodes' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Netlist' }));
     expect(screen.getByLabelText('Circuit netlist')).toHaveTextContent('R2');
     fireEvent.keyDown(window, { key: 'Delete' });
+    expect(screen.getByLabelText('Circuit netlist')).toHaveTextContent('R2');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    fireEvent.keyDown(window, { key: 'Delete' });
+    fireEvent.click(screen.getByRole('button', { name: 'Netlist' }));
     expect(screen.getByLabelText('Circuit netlist').textContent).not.toContain('R2');
-    expect(screen.getByText('Nets / Wires:')).toHaveTextContent('0');
+    expect(svg.querySelectorAll('.circuit-wire')).toHaveLength(0);
   });
 });

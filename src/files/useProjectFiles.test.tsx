@@ -46,7 +46,7 @@ describe('file operation races', () => {
     vi.mocked(readProjectFile).mockRejectedValueOnce(new Error('Read failed'));
     const { result, unmount } = renderHook(() => ({ files: useProjectFiles(), state: useEditor() }), { wrapper: EditorProvider });
     await act(() => result.current.files.load(file));
-    expect(result.current.state.editor.modal?.message).toBe('Read failed');
+    expect(result.current.state.editor.modal).toMatchObject({ type: 'notice', message: 'Read failed' });
     const late = deferred<CircuitState>(); vi.mocked(readProjectFile).mockReturnValueOnce(late.promise);
     const pending = result.current.files.load(file);
     unmount(); late.resolve(createDemoCircuit()); await pending;
@@ -60,6 +60,6 @@ describe('file operation races', () => {
     expect(result.current.files.exportingPng).toBe(true);
     await act(async () => { png.reject(new Error('PNG failed')); await pending; });
     await waitFor(() => expect(result.current.files.exportingPng).toBe(false));
-    expect(result.current.state.editor.modal?.message).toBe('PNG failed');
+    expect(result.current.state.editor.modal).toMatchObject({ type: 'notice', message: 'PNG failed' });
   });
 });

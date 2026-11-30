@@ -9,6 +9,14 @@ import { parseProject, ProjectFormatError, serializeProject, validateProject } f
 import { COMPONENT_TEMPLATES } from './templates';
 
 describe('legacy project compatibility', () => {
+  it('round-trips routes with more than three segments', () => {
+    const circuit = circuitWithRoute();
+    circuit.wires[0]!.route = [
+      { x: 30, y: 0 }, { x: 40, y: 0 }, { x: 40, y: -40 },
+      { x: 120, y: -40 }, { x: 120, y: 100 }, { x: 130, y: 100 },
+    ];
+    expect(parseProject(serializeProject(circuit, 'now'))).toEqual(circuit);
+  });
   it('round-trips the actual prototype JSON without altering its circuit or envelope', () => {
     const raw = readFileSync(new URL('../test/fixtures/legacy-project.json', import.meta.url), 'utf8');
     const loaded = parseProject(raw);

@@ -14,6 +14,7 @@ describe('static demo preview', () => {
     expect(container.querySelectorAll('.component-card')).toHaveLength(10);
   });
   it('keeps the normal editor empty with its original viewport', () => {
+    window.history.replaceState(null, '', '/editor');
     render(<App />);
     const svg = screen.getByRole('img', { name: 'Circuit schematic' });
     expect(svg).not.toHaveAttribute('viewBox');

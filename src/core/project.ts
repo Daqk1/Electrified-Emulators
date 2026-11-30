@@ -38,8 +38,8 @@ function parsePoint(value: unknown, path: string): Point {
 }
 
 function parseRoute(value: unknown, path: string): Point[] {
-  if (!Array.isArray(value) || value.length !== 4) {
-    throw new ProjectFormatError(`${path} must contain four points.`);
+  if (!Array.isArray(value) || value.length < 2) {
+    throw new ProjectFormatError(`${path} must contain at least two points.`);
   }
   return value.map((point, index) => parsePoint(point, `${path}[${index}]`));
 }

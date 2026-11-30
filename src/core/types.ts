@@ -69,6 +69,5 @@ export type EditorState = {
   cursor: Point;
   wiring: { from: PinRef; preview: Point; hoverPin: PinRef | null } | null;
   drag: Drag;
-  activeTab: 'inspector' | 'netlist';
-  modal: { title: string; message: string } | null;
+  modal: { type: 'notice'; title: string; message: string } | { type: 'netlist' } | null;
 };

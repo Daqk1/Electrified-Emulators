@@ -12,7 +12,6 @@ export function createInitialEditorState(): EditorState {
     cursor: { x: 0, y: 0 },
     wiring: null,
     drag: null,
-    activeTab: 'inspector',
     modal: null,
   };
 }
@@ -37,8 +36,8 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'resetViewport': return { ...state, viewport: createInitialViewport(), drag: null };
     case 'toggleSnap': return { ...state, snapToGrid: !state.snapToGrid };
     case 'setCursor': return { ...state, cursor: action.position };
-    case 'setTab': return { ...state, activeTab: action.tab };
-    case 'showModal': return { ...state, modal: { title: action.title, message: action.message }, drag: null };
+    case 'showNetlist': return { ...state, modal: { type: 'netlist' }, drag: null };
+    case 'showModal': return { ...state, modal: { type: 'notice', title: action.title, message: action.message }, drag: null };
     case 'closeModal': return { ...state, modal: null };
     case 'completeWire':
       return { ...state, wiring: null };

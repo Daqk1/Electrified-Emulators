@@ -22,7 +22,7 @@ export function getPinAbsolutePosition(circuit: CircuitState, ref: PinRef): Poin
 }
 
 export type WireObstacle = { left: number; top: number; right: number; bottom: number };
-export type WireRoute = [Point, Point, Point, Point];
+export type WireRoute = Point[];
 
 const COMPONENT_BODY_BOUNDS: Record<ComponentType, WireObstacle> = {
   resistor: { left: -20, top: -11, right: 20, bottom: 11 },
@@ -32,7 +32,7 @@ const COMPONENT_BODY_BOUNDS: Record<ComponentType, WireObstacle> = {
   led: { left: -12, top: -12, right: 12, bottom: 12 },
   diode: { left: -12, top: -12, right: 12, bottom: 12 },
   dc_source: { left: -17, top: -17, right: 17, bottom: 17 },
-  ground: { left: -16, top: -12, right: 16, bottom: 18 },
+  ground: { left: -16, top: 4, right: 16, bottom: 18 },
   and_gate: { left: -18, top: -16, right: 16, bottom: 16 },
   or_gate: { left: -18, top: -16, right: 16, bottom: 16 },
 };
@@ -88,6 +88,14 @@ export function wireRoute(
   to: Point,
   obstacles: readonly WireObstacle[] = [],
 ): WireRoute {
+  // Leave room for both the wire stroke and the symbol stroke.
+  obstacles = obstacles.map(({ left, top, right, bottom }) => ({
+    left: left - 4, top: top - 4, right: right + 4, bottom: bottom + 4,
+  }));
+  const inside = (point: Point) => obstacles.some((obstacle) =>
+    point.x > obstacle.left && point.x < obstacle.right
+    && point.y > obstacle.top && point.y < obstacle.bottom);
+  if (inside(from) || inside(to)) return [];
   const xCandidates = [
     (from.x + to.x) / 2,
     ...obstacles.flatMap((obstacle) => [obstacle.left, obstacle.right]),
@@ -115,17 +123,46 @@ export function wireRoute(
   const detour = detourCandidates.sort((a, b) => routeLength(a) - routeLength(b))[0];
   if (detour) return detour;
 
-  const minX = Math.min(from.x, to.x, ...obstacles.map((obstacle) => obstacle.left));
-  const maxX = Math.max(from.x, to.x, ...obstacles.map((obstacle) => obstacle.right));
-  const minY = Math.min(from.y, to.y, ...obstacles.map((obstacle) => obstacle.top));
-  const maxY = Math.max(from.y, to.y, ...obstacles.map((obstacle) => obstacle.bottom));
-  const outerRoutes: WireRoute[] = [
-    [from, { x: minX - clearance, y: from.y }, { x: minX - clearance, y: to.y }, to],
-    [from, { x: maxX + clearance, y: from.y }, { x: maxX + clearance, y: to.y }, to],
-    [from, { x: from.x, y: minY - clearance }, { x: to.x, y: minY - clearance }, to],
-    [from, { x: from.x, y: maxY + clearance }, { x: to.x, y: maxY + clearance }, to],
-  ];
-  return outerRoutes.find((route) => routeClear(route, obstacles)) ?? outerRoutes[0]!;
+  // Search a rectilinear grid through obstacle edges when more bends are needed.
+  const xs = [...new Set([from.x, to.x, ...obstacles.flatMap((o) => [o.left, o.right])])].sort((a, b) => a - b);
+  const ys = [...new Set([from.y, to.y, ...obstacles.flatMap((o) => [o.top, o.bottom])])].sort((a, b) => a - b);
+  const width = xs.length;
+  const start = ys.indexOf(from.y) * width + xs.indexOf(from.x);
+  const goal = ys.indexOf(to.y) * width + xs.indexOf(to.x);
+  const pointAt = (id: number): Point => ({ x: xs[id % width]!, y: ys[Math.floor(id / width)]! });
+  const parents = new Map<number, number>([[start, start]]);
+  const queue = [start];
+  for (let head = 0; head < queue.length; head++) {
+    const current = queue[head]!;
+    if (current === goal) {
+      const route = [pointAt(current)];
+      let previous = current;
+      while (previous !== start) {
+        previous = parents.get(previous)!;
+        route.push(pointAt(previous));
+      }
+      route.reverse();
+      return route.filter((point, index) => {
+        const before = route[index - 1];
+        const after = route[index + 1];
+        return !before || !after || !((before.x === point.x && point.x === after.x)
+          || (before.y === point.y && point.y === after.y));
+      });
+    }
+    const x = current % width;
+    const y = Math.floor(current / width);
+    const neighbors = [
+      ...(x > 0 ? [current - 1] : []), ...(x + 1 < width ? [current + 1] : []),
+      ...(y > 0 ? [current - width] : []), ...(y + 1 < ys.length ? [current + width] : []),
+    ];
+    for (const next of neighbors) {
+      if (parents.has(next) || !routeClear([pointAt(current), pointAt(next)], obstacles)) continue;
+      parents.set(next, current);
+      queue.push(next);
+    }
+  }
+  return []; // Never fall back to a path through a component.
+
 }
 
 function routeLength(route: readonly Point[]): number {
@@ -140,8 +177,8 @@ export function wirePath(
   to: Point,
   obstacles: readonly WireObstacle[] = [],
 ): string {
-  const [start, turn1, turn2, end] = wireRoute(from, to, obstacles);
-  return `M ${start.x} ${start.y} L ${turn1.x} ${turn1.y} L ${turn2.x} ${turn2.y} L ${end.x} ${end.y}`;
+  return wireRoute(from, to, obstacles)
+    .map((point, index) => `${index === 0 ? 'M' : 'L'} ${point.x} ${point.y}`).join(' ');
 }
 
 export function distToSegment(point: Point, start: Point, end: Point): number {

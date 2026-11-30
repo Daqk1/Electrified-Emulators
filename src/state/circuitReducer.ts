@@ -21,7 +21,7 @@ export function circuitReducer(
     case 'updateComponent': return updateComponent(state, action.id, action.fields);
     case 'completeWire': {
       const route = getCircuitWireRoute(state, action.wire);
-      return addWire(state, route ? { ...action.wire, route } : action.wire);
+      return route && route.length >= 2 ? addWire(state, { ...action.wire, route }) : state;
     }
     default: return state;
   }

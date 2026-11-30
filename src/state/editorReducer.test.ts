@@ -7,7 +7,7 @@ import { createInitialEditorState, editorReducer } from './editorReducer';
 function busyState(): EditorState {
   return {
     ...createInitialEditorState(), tool: 'wire', selection: { type: 'component', id: 'r1' },
-    viewport: { panX: -10, panY: 90, zoom: 2 }, snapToGrid: false, activeTab: 'netlist',
+    viewport: { panX: -10, panY: 90, zoom: 2 }, snapToGrid: false,
     wiring: { from: { compId: 'r1', pinId: 'pin1' }, preview: { x: 40, y: 60 }, hoverPin: null },
     drag: { kind: 'component', pointerId: 1, compId: 'r1', offset: { x: 2, y: 3 } },
   };
@@ -21,7 +21,7 @@ describe('editor reducer lifecycle', () => {
     expect(next.wiring?.from.compId).toBe('r1');
     expect(next.wiring?.hoverPin).toBeNull();
   });
-  it('clears transient references on load while preserving view, tool, snap and tab', () => {
+  it('clears transient references on load while preserving view, tool and snap', () => {
     const state = deepFreeze(busyState());
     expect(editorReducer(state, { type: 'loadCircuit', circuit: circuitWithRoute() })).toEqual({
       ...state, selection: null, wiring: null, drag: null,

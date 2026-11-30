@@ -1,4 +1,4 @@
-import type { CircuitComponent, CircuitState, CircuitWire, Drag, EditorState, PinRef, Point, Selection, Tool, Viewport } from '../core/types';
+import type { CircuitComponent, CircuitState, CircuitWire, Drag, PinRef, Point, Selection, Tool, Viewport } from '../core/types';
 
 // Extend these unions as each approved phase introduces its behavior.
 // loadCircuit is an internal state event; file parsing arrives in phase 8.
@@ -23,7 +23,7 @@ export type EditorAction = CircuitAction
   | { type: 'resetViewport' }
   | { type: 'toggleSnap' }
   | { type: 'setCursor'; position: Point }
-  | { type: 'setTab'; tab: EditorState['activeTab'] }
+  | { type: 'showNetlist' }
   | { type: 'showModal'; title: string; message: string }
   | { type: 'closeModal' };
 export type EditorEvent = EditorAction;
