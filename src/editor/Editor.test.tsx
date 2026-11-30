@@ -49,11 +49,10 @@ describe('simplified editor', () => {
     expect(screen.getByText('Connect two resistors.')).toBeVisible();
     expect(screen.queryByRole('textbox', { name: 'Label' })).toBeNull();
     fireEvent.click(screen.getByRole('tab', { name: 'Component Details' }));
-    expect(screen.getByText('Advanced').closest('details')).not.toHaveAttribute('open');
+    expect(screen.getByText('Advanced').closest('details')).toHaveAttribute('open');
     fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'LOAD' } });
     fireEvent.change(screen.getByLabelText('Value'), { target: { value: '220Ω' } });
     expect(api.circuit.components[0]).toMatchObject({ label: 'LOAD', value: '220Ω' });
-    fireEvent.click(screen.getByText('Advanced'));
     expect(screen.getByText('Pin 2 (pin2):')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: /Rotate 90/ }));
     expect(api.circuit.components[0]!.rotation).toBe(90);

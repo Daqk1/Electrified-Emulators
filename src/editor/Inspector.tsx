@@ -19,7 +19,7 @@ export function Inspector() {
       <input id={`${id}-value`} className="form-control" value={part.value}
         onChange={(event) => dispatch({ type: 'updateComponent', id: part.id, fields: { value: event.target.value } })} />
     </div>
-    <details className="inspector-advanced">
+    <details className="inspector-advanced" open>
       <summary>Advanced</summary>
       <div className="form-group">
         <span className="form-label">Rotation</span>

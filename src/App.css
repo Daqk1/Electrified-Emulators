@@ -33,10 +33,22 @@ body {
   src: url("/MoonbrightDemo.ttf") format("truetype");
 }
 
+.login-logo-frame {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 1;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
 .login-logo {
-  width: 300px;
+  position: absolute;
+  width: 125%;
+  max-width: none;
   height: auto;
-  object-fit: contain;
+  left: -12.5%;
+  top: 50%;
+  transform: translateY(-51%);
 }
 
 .grid-stage {
@@ -61,15 +73,101 @@ body {
 
 .login-container {
   position: relative;
-  width: 100vw;
-  height: 100vh;
-  overflow: hidden;
-
+  isolation: isolate;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) min(340px, calc(100% - 48px)) minmax(0, 1fr);
+  grid-template-rows: minmax(112px, 1fr) auto minmax(112px, 1fr);
+  padding-block: clamp(24px, 5vh, 64px);
+  overflow-x: hidden;
+  overflow-y: auto;
   background-color: #1e1e24;
-  background-image: url("/login-background.png");
-  background-size: 100% 100%;
-  background-position: center;
-  background-repeat: no-repeat;
+}
+
+/* Grid rows reserve separate space above and below the complete login form. */
+.login-decorations { display: contents; }
+.login-trace {
+  --trace-reach: min(620px, calc(50vw - 24px));
+  --cap-size: clamp(40px, 7vw, 80px);
+  position: relative;
+  align-self: center;
+  justify-self: start;
+  width: var(--trace-reach);
+  height: calc(var(--cap-size) + 24px);
+  pointer-events: none;
+  animation: login-circuit-grow 1.6s cubic-bezier(.22, .8, .25, 1) both;
+}
+.login-trace-route { position: absolute; left: 0; height: var(--cap-size); }
+.login-trace-stems { position: absolute; inset: 0 auto 0 0; width: max(0px, calc(100% - var(--cap-size))); height: 100%; overflow: visible; }
+.login-trace-tip { position: absolute; right: 0; top: 0; width: var(--cap-size); height: var(--cap-size); overflow: visible; }
+.login-trace[class$="-right"] { justify-self: end; transform: scaleX(-1); }
+.login-trace--top-left {
+  grid-area: 1 / 1 / 2 / 3; align-self: start;
+  --trace-reach: min(1180px, calc(82vw - 24px));
+  animation-duration: 1.5s;
+}
+.login-trace--top-right {
+  grid-area: 1 / 2 / 2 / 4;
+  --trace-reach: min(1020px, calc(73vw - 24px));
+  animation-delay: 100ms; animation-duration: 1.85s;
+}
+.login-trace--middle-left {
+  grid-area: 2 / 1; align-self: start; margin-top: 16px;
+  --trace-reach: min(620px, calc(100% - 12px));
+  animation-delay: 240ms;
+}
+.login-trace--middle-right {
+  grid-area: 2 / 3; align-self: start; margin-top: 48px;
+  --trace-reach: min(680px, calc(100% - 16px));
+  animation-delay: 380ms; animation-duration: 1.75s;
+}
+.login-trace--lower-left {
+  grid-area: 2 / 1; align-self: end; margin-bottom: 40px;
+  --trace-reach: min(710px, calc(100% - 12px));
+  animation-delay: 560ms;
+}
+.login-trace--lower-right {
+  grid-area: 2 / 3; align-self: end; margin-bottom: 20px;
+  --trace-reach: min(570px, calc(100% - 18px));
+  animation-delay: 620ms; animation-duration: 1.7s;
+}
+.login-trace--bottom-left {
+  grid-area: 3 / 1 / 4 / 3;
+  --trace-reach: min(1040px, calc(76vw - 28px));
+  animation-delay: 180ms; animation-duration: 1.4s;
+}
+.login-trace--bottom-right {
+  grid-area: 3 / 2 / 4 / 4; align-self: end;
+  --trace-reach: min(1260px, calc(88vw - 24px));
+  animation-delay: 440ms; animation-duration: 1.9s;
+}
+
+@keyframes login-circuit-grow {
+  from { width: 0; }
+  to { width: var(--trace-reach); }
+}
+
+@media (max-width: 700px) {
+  /* There is no side gutter beside the form on phones; keep the corner traces. */
+  .login-trace--middle-left, .login-trace--middle-right,
+  .login-trace--lower-left, .login-trace--lower-right { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .login-trace { animation: none; }
+}
+
+.login-content {
+  grid-area: 2 / 2;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 32px;
 }
 
 #headerSVG {
@@ -80,30 +178,32 @@ body {
 }
 
 .login-form {
-  position: absolute;
-  top: 45%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-
+  width: min(300px, 100%);
   display: flex;
   flex-direction: column;
   gap: 20px;
-
-  z-index: 10;
 }
 
 .login-form input {
-  width: 300px;
+  width: 100%;
+  min-width: 0;
   height: 50px;
+  flex-shrink: 0;
   font-size: 18px;
   padding: 10px;
   box-sizing: border-box;
 }
 
 .login-form button {
-  width: 300px;
-  height: 50px;
+  width: 100%;
+  min-height: 50px;
   font-size: 18px;
+}
+
+.login-form [role="alert"] {
+  color: #b42318;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
 .course-card {

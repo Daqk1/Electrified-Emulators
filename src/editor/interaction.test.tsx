@@ -197,7 +197,6 @@ describe('inspector and netlist', () => {
     expect(svg.querySelector('.circuit-comp')?.textContent).toBe('LOAD220Ω');
     expect(svg.querySelector('.circuit-comp')?.firstElementChild).toHaveAttribute('transform', 'rotate(0)');
     fireEvent.keyDown(window, { key: 'r' });
-    fireEvent.click(screen.getByText('Advanced'));
     expect(screen.getByText('90°')).toBeVisible();
     fireEvent.click(screen.getByRole('button', { name: 'Netlist' }));
     expect(screen.getByLabelText('Circuit netlist')).toHaveTextContent('LOAD N001 N002 220Ω');
@@ -208,7 +207,6 @@ describe('inspector and netlist', () => {
     dropPart(svg, 'resistor', 660, 352); dropPart(svg, 'resistor', 860, 452);
     fireEvent.pointerDown(svg, { ...primary, button: 0, clientX: 690, clientY: 352 });
     fireEvent.pointerDown(svg, { ...primary, button: 0, clientX: 830, clientY: 452 });
-    fireEvent.click(screen.getByText('Advanced'));
     expect(screen.getByText('Connected')).toHaveStyle({ color: '#06d6a0' });
     expect(screen.getByText('Open')).toHaveStyle({ color: '#ef476f' });
     fireEvent.click(screen.getByRole('button', { name: 'Netlist' }));

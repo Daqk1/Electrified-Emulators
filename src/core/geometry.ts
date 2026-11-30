@@ -23,6 +23,8 @@ export function getPinAbsolutePosition(circuit: CircuitState, ref: PinRef): Poin
 
 export type WireObstacle = { left: number; top: number; right: number; bottom: number };
 export type WireRoute = Point[];
+const WIRE_CLEARANCE = 4;
+const GEOMETRY_EPSILON = 1e-8;
 
 const COMPONENT_BODY_BOUNDS: Record<ComponentType, WireObstacle> = {
   resistor: { left: -20, top: -11, right: 20, bottom: 11 },
@@ -48,13 +50,13 @@ function routeClear(route: readonly Point[], obstacles: readonly WireObstacle[])
     if (samePoint(start, end)) continue;
     for (const obstacle of obstacles) {
       if (start.y === end.y) {
-        const overlapsX = Math.max(start.x, end.x) > obstacle.left
-          && Math.min(start.x, end.x) < obstacle.right;
-        if (overlapsX && start.y > obstacle.top && start.y < obstacle.bottom) return false;
+        const overlapsX = Math.max(start.x, end.x) > obstacle.left + GEOMETRY_EPSILON
+          && Math.min(start.x, end.x) < obstacle.right - GEOMETRY_EPSILON;
+        if (overlapsX && start.y > obstacle.top + GEOMETRY_EPSILON && start.y < obstacle.bottom - GEOMETRY_EPSILON) return false;
       } else if (start.x === end.x) {
-        const overlapsY = Math.max(start.y, end.y) > obstacle.top
-          && Math.min(start.y, end.y) < obstacle.bottom;
-        if (overlapsY && start.x > obstacle.left && start.x < obstacle.right) return false;
+        const overlapsY = Math.max(start.y, end.y) > obstacle.top + GEOMETRY_EPSILON
+          && Math.min(start.y, end.y) < obstacle.bottom - GEOMETRY_EPSILON;
+        if (overlapsY && start.x > obstacle.left + GEOMETRY_EPSILON && start.x < obstacle.right - GEOMETRY_EPSILON) return false;
       }
     }
   }
@@ -64,7 +66,16 @@ function routeClear(route: readonly Point[], obstacles: readonly WireObstacle[])
 export function getWireObstacles(circuit: CircuitState): WireObstacle[] {
   return circuit.components
     .map((component) => {
-      const body = COMPONENT_BODY_BOUNDS[component.type];
+      const symbol = COMPONENT_BODY_BOUNDS[component.type];
+      const pins = COMPONENT_TEMPLATES[component.type].pins;
+      // Include terminal leads. Routing adds clearance below, putting the final
+      // boundary at each pin so only exterior or perpendicular approaches fit.
+      const body = {
+        left: Math.min(symbol.left, ...pins.map((pin) => pin.relX + WIRE_CLEARANCE)),
+        right: Math.max(symbol.right, ...pins.map((pin) => pin.relX - WIRE_CLEARANCE)),
+        top: Math.min(symbol.top, ...pins.map((pin) => pin.relY + WIRE_CLEARANCE)),
+        bottom: Math.max(symbol.bottom, ...pins.map((pin) => pin.relY - WIRE_CLEARANCE)),
+      };
       const radians = component.rotation * Math.PI / 180;
       const cos = Math.abs(Math.cos(radians));
       const sin = Math.abs(Math.sin(radians));
@@ -90,11 +101,12 @@ export function wireRoute(
 ): WireRoute {
   // Leave room for both the wire stroke and the symbol stroke.
   obstacles = obstacles.map(({ left, top, right, bottom }) => ({
-    left: left - 4, top: top - 4, right: right + 4, bottom: bottom + 4,
+    left: left - WIRE_CLEARANCE, top: top - WIRE_CLEARANCE,
+    right: right + WIRE_CLEARANCE, bottom: bottom + WIRE_CLEARANCE,
   }));
   const inside = (point: Point) => obstacles.some((obstacle) =>
-    point.x > obstacle.left && point.x < obstacle.right
-    && point.y > obstacle.top && point.y < obstacle.bottom);
+    point.x > obstacle.left + GEOMETRY_EPSILON && point.x < obstacle.right - GEOMETRY_EPSILON
+    && point.y > obstacle.top + GEOMETRY_EPSILON && point.y < obstacle.bottom - GEOMETRY_EPSILON);
   if (inside(from) || inside(to)) return [];
   const xCandidates = [
     (from.x + to.x) / 2,
