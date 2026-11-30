@@ -12,7 +12,7 @@ import { AssignmentDetails } from "./AssignmentDetails";
 import { Modal } from "./Modal";
 import { useProjectFiles } from "../files/useProjectFiles";
 import { useCircuitPersistence } from "./useCircuitPersistence";
-import { useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 // The editor composes UI and browser I/O; rendering and circuit math stay separate.
 export function Editor() {
@@ -52,6 +52,11 @@ export function Editor() {
   const selectedComponent = editor.selection?.type === "component"
     ? circuit.components.find((component) => component.id === editor.selection?.id)
     : undefined;
+  const inspectorId = useId();
+  const [inspectorTab, setInspectorTab] = useState<'assignment' | 'component'>('assignment');
+  useEffect(() => {
+    setInspectorTab(selectedComponent ? 'component' : 'assignment');
+  }, [editor.selection, selectedComponent?.id]);
   const assignmentLinked = assignmentId !== undefined && Number.isInteger(assignmentId);
   const cursor = editor.drag?.kind === "pan" ? "grabbing" : editor.tool === "drag" ? "grab" : editor.tool === "wire" ? "crosshair" : "default";
   const [submissionError, setSubmissionError] = useState("");
@@ -193,12 +198,25 @@ export function Editor() {
           </main>
 
           <aside className="sidebar-right" aria-label="Inspector">
-            <h2 className="sidebar-header">{selectedComponent ? "Component Details" : "Assignment Details"}</h2>
+            <div className="inspector-tabs" role="tablist" aria-label="Inspector details">
+              {(['assignment', 'component'] as const).map((tab) => <button key={tab} type="button"
+                role="tab" id={`${inspectorId}-${tab}-tab`} aria-controls={`${inspectorId}-${tab}-panel`}
+                aria-selected={inspectorTab === tab} tabIndex={inspectorTab === tab ? 0 : -1}
+                onClick={() => setInspectorTab(tab)} onKeyDown={(event) => {
+                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                  event.preventDefault();
+                  const next = event.key === 'Home' ? 'assignment' : event.key === 'End' ? 'component' : tab === 'assignment' ? 'component' : 'assignment';
+                  setInspectorTab(next);
+                  document.getElementById(`${inspectorId}-${next}-tab`)?.focus();
+                }}>{tab === 'assignment' ? 'Assignment Details' : 'Component Details'}</button>)}
+            </div>
             <div className="inspector-body">
-              <div hidden={!!selectedComponent}>
+              <div role="tabpanel" id={`${inspectorId}-assignment-panel`} aria-labelledby={`${inspectorId}-assignment-tab`} hidden={inspectorTab !== 'assignment'}>
                 <AssignmentDetails key={`${assignmentId}-${userId}`} assignmentId={assignmentId} userId={userId} />
               </div>
-              {selectedComponent && <Inspector key={selectedComponent.id} />}
+              <div role="tabpanel" id={`${inspectorId}-component-panel`} aria-labelledby={`${inspectorId}-component-tab`} hidden={inspectorTab !== 'component'}>
+                <Inspector key={selectedComponent?.id ?? 'empty'} />
+              </div>
             </div>
           </aside>
         </div>

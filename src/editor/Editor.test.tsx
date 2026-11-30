@@ -43,8 +43,12 @@ describe('simplified editor', () => {
     expect(screen.getByText('25')).toBeVisible();
     expect(screen.getByText('In progress')).toBeVisible();
     load(); select('r1');
-    expect(screen.getByRole('heading', { name: 'Component Details' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Component Details', selected: true })).toBeVisible();
     expect(screen.getByText('Connect two resistors.')).not.toBeVisible();
+    fireEvent.click(screen.getByRole('tab', { name: 'Assignment Details' }));
+    expect(screen.getByText('Connect two resistors.')).toBeVisible();
+    expect(screen.queryByRole('textbox', { name: 'Label' })).toBeNull();
+    fireEvent.click(screen.getByRole('tab', { name: 'Component Details' }));
     expect(screen.getByText('Advanced').closest('details')).not.toHaveAttribute('open');
     fireEvent.change(screen.getByLabelText('Label'), { target: { value: 'LOAD' } });
     fireEvent.change(screen.getByLabelText('Value'), { target: { value: '220Ω' } });
@@ -54,17 +58,31 @@ describe('simplified editor', () => {
     fireEvent.click(screen.getByRole('button', { name: /Rotate 90/ }));
     expect(api.circuit.components[0]!.rotation).toBe(90);
     select('w1', 'wire');
-    expect(screen.getByRole('heading', { name: 'Assignment Details' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Assignment Details', selected: true })).toBeVisible();
     select('r1');
     act(() => api.dispatch({ type: 'selectElement', selection: null }));
     expect(screen.getByText('Connect two resistors.')).toBeVisible();
     select('r2');
     fireEvent.click(screen.getByRole('button', { name: 'Delete' }));
-    expect(screen.getByRole('heading', { name: 'Assignment Details' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Assignment Details', selected: true })).toBeVisible();
     select('r1'); load();
-    expect(screen.getByRole('heading', { name: 'Assignment Details' })).toBeVisible();
+    expect(screen.getByRole('tab', { name: 'Assignment Details', selected: true })).toBeVisible();
     expect(fetchMock.mock.calls.filter(([url]) => String(url).includes('assignment-details'))).toHaveLength(1);
-    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(within(screen.getByRole('tablist')).getAllByRole('tab')).toHaveLength(2);
+  });
+
+  it('supports manually switching empty inspector tabs using the keyboard', () => {
+    mount();
+    const assignmentTab = screen.getByRole('tab', { name: 'Assignment Details' });
+    const componentTab = screen.getByRole('tab', { name: 'Component Details' });
+    assignmentTab.focus();
+    fireEvent.keyDown(assignmentTab, { key: 'ArrowRight' });
+    expect(componentTab).toHaveFocus();
+    expect(componentTab).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Select a component to view and edit its properties.')).toBeVisible();
+    fireEvent.keyDown(componentTab, { key: 'Home' });
+    expect(assignmentTab).toHaveFocus();
+    expect(screen.getByText('No assignment linked to this project.')).toBeVisible();
   });
 
   it('shows personal project details and hides submission without making assignment requests', () => {

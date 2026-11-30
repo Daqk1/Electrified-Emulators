@@ -7,7 +7,7 @@ export function Inspector() {
   const { circuit, editor, dispatch } = useEditor();
   const id = useId();
   const part = editor.selection?.type === 'component' ? circuit.components.find((part) => part.id === editor.selection?.id) : undefined;
-  if (!part) return <p className="inspector-empty">Select a component or wire to inspect and edit its parameters.</p>;
+  if (!part) return <p className="inspector-empty">Select a component to view and edit its properties.</p>;
   return <div className="inspector-content">
     <div className="form-group">
       <label className="form-label" htmlFor={`${id}-label`}>Label</label>

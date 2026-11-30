@@ -125,6 +125,10 @@ body {
 }
 .circuit-editor .sidebar-left { width: 240px; border-right: 1px solid var(--border-color); }
 .circuit-editor .sidebar-right { width: 300px; border-left: 1px solid var(--border-color); }
+.circuit-editor .inspector-tabs { display: flex; flex-shrink: 0; border-bottom: 1px solid var(--border-color); }
+.circuit-editor .inspector-tabs [role="tab"] { flex: 1; min-width: 0; padding: 15px 8px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--text-muted); font-size: 12px; line-height: 1.4; }
+.circuit-editor .inspector-tabs [role="tab"]:hover { background: var(--bg-tertiary); }
+.circuit-editor .inspector-tabs [aria-selected="true"] { color: #9ed5e6; border-bottom-color: var(--accent-color); background: var(--bg-primary); }
 .circuit-editor .sidebar-header { padding: 18px 16px; font-size: 14px; font-weight: bold; border-bottom: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .circuit-editor .palette-hint { color: var(--text-muted); font-size: 10px; font-weight: normal; }
 .circuit-editor .component-categories { flex: 1; min-height: 0; overflow-y: auto; padding: 14px 12px; display: flex; flex-direction: column; gap: 20px; }

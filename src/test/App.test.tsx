@@ -15,7 +15,7 @@ describe('editor scaffold', () => {
     expect(screen.getByRole('complementary', { name: 'Symbol library' })).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'Inspector' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Select' })).toHaveAttribute('aria-pressed', 'true');
-    expect(screen.getByRole('heading', { name: 'Assignment Details' })).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Assignment Details', selected: true })).toBeInTheDocument();
 
     const canvas = screen.getByRole('img', { name: 'Circuit schematic' });
     expect(canvas).toHaveStyle({ cursor: 'default' });
