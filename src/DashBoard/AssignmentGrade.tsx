@@ -124,16 +124,6 @@ export default function AssignmentGrade({
         })
         .fill("#e5ebef");
 
-      draw
-        .text("View")
-        .move(width * 0.9, 20)
-        .font({
-          size: 16,
-          family: "Arial",
-          weight: "bold",
-        })
-        .fill("#e5ebef");
-
       submissions.forEach((submission, index) => {
         const x = padding;
         const y = startY + index * (rowHeight + gap);
@@ -196,26 +186,7 @@ export default function AssignmentGrade({
           .css("cursor", "pointer")
           .click(() => {setSelectedStudent(submission);
         });
-       
-        const view = group
-          .text("View")
-          .move(width * 0.9, y + 25)
-          .font({
-            size: 15,
-            family: "Arial",
-            weight: "bold",
-          })
-          .fill("#4da9c5");
 
-        view.css("cursor", "pointer");
-
-        view.click(() => {
-          console.log(
-            "View submission:",
-            submission.userId,
-            submission.assignmentId
-          );
-        });
 
         group.on("mouseenter", () => {
           box.stroke({

@@ -89,14 +89,7 @@ export default function TeacherSidebar({ userId }: TeacherSidebarProps) {
           </button>
         ))}
 
-        <button
-          className={`teacher-sidebar-item ${
-            activePage === "Students" ? "active" : ""
-          }`}
-          onClick={() => setActivePage("Students")}
-        >
-          Students
-        </button>
+      
       </nav>
 
       
