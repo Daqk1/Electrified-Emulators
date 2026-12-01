@@ -1,9 +1,7 @@
-
 import { useEffect, useRef, useState } from "react";
 import { SVG } from "@svgdotjs/svg.js";
 import Header from "./header";
 import StudentSidebar from "./studentSidbar";
-
 interface Assignment {
   userId: number;
   courseId: number;
@@ -39,7 +37,7 @@ export default function Assignment({
   }
 
   useEffect(() => {
-    const controller = new AbortController();
+  const controller = new AbortController();
 
     async function loadAssignments() {
       setLoading(true);
@@ -52,11 +50,11 @@ export default function Assignment({
           { signal: controller.signal }
         );
 
-        if (!response.ok) {
-          throw new Error("Failed to fetch assignments");
-        }
+      if (!response.ok) {
+        throw new Error("Failed to fetch assignments");
+      }
 
-        const data: Assignment[] = await response.json();
+      const data: Assignment[] = await response.json();
 
         if (!controller.signal.aborted) {
           setAssignments(data);
@@ -73,8 +71,9 @@ export default function Assignment({
         }
       }
     }
+  
 
-    loadAssignments();
+  loadAssignments();
 
     return () => controller.abort();
   }, [userId, courseId]);

@@ -9,7 +9,10 @@ export default function Dashboard() {
     <div className="dashboard">
       <Header />
 
-      <CourseList userId={userId} role="student" />
+      <CourseList
+        userId={userId}
+        role="student"
+      />
 
       <PersonalProjectList userId={userId} />
     </div>

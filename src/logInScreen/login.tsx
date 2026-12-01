@@ -184,35 +184,99 @@ function Login() {
   }
 
   return (
-    <div className="login-container">
-      <div className="login-decorations" aria-hidden="true">
-        {loginDecorations.map(({ position, channels }) => <div key={position}
-          className={`login-trace login-trace--${position}`}>
-          {channels.map(([index, reach, offset]) => {
-            const { color, y, path, endX, endY, junction } = circuitChannels[index]!;
-            return <div key={index} className="login-trace-route" style={{
-              width: `${reach}%`, top: `${offset}px`,
-            }}>
-              <svg className="login-trace-stems" focusable="false">
-                <line x1="0" x2="100%" y1={`${y / 80 * 100}%`} y2={`${y / 80 * 100}%`}
-                  stroke={color} strokeWidth="2" />
-              </svg>
-              <svg className="login-trace-tip" viewBox="0 0 80 80" preserveAspectRatio="xMidYMid meet" focusable="false">
-                <g stroke={color} strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round">
-                <path d={path} vectorEffect="non-scaling-stroke" />
-                {junction && <circle cx={junction.x} cy={junction.y} r="2.25" fill={color} stroke="none" />}
-                <circle cx={endX} cy={endY} r="4.5" fill="#1e1e24" vectorEffect="non-scaling-stroke" />
-                </g>
-              </svg>
-            </div>;
-          })}
-        </div>)}
-      </div>
-      <div className="login-content">
-        <div className="login-logo-frame">
-          <img className="login-logo" src="/CircuitEDU.png" alt="CircuitEDU Logo" />
-        </div>
 
+    <div className="login-container">
+<div className="login-decorations" aria-hidden="true">
+  {loginDecorations.map(({ position, channels }) => (
+    <div
+      key={position}
+      className={`login-trace login-trace--${position}`}
+    >
+      {channels.map(([index, reach, offset]) => {
+        const {
+          color,
+          y,
+          path,
+          endX,
+          endY,
+          junction,
+        } = circuitChannels[index]!;
+
+        return (
+          <div
+            key={index}
+            className="login-trace-route"
+            style={{
+              width: `${reach}%`,
+              top: `${offset}px`,
+            }}
+          >
+            <svg
+              className="login-trace-stems"
+              focusable="false"
+            >
+              <line
+                x1="0"
+                x2="100%"
+                y1={`${(y / 80) * 100}%`}
+                y2={`${(y / 80) * 100}%`}
+                stroke={color}
+                strokeWidth="2"
+              />
+            </svg>
+
+            <svg
+              className="login-trace-tip"
+              viewBox="0 0 80 80"
+              preserveAspectRatio="xMidYMid meet"
+              focusable="false"
+            >
+              <g
+                stroke={color}
+                strokeWidth="2"
+                fill="none"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path
+                  d={path}
+                  vectorEffect="non-scaling-stroke"
+                />
+
+                {junction && (
+                  <circle
+                    cx={junction.x}
+                    cy={junction.y}
+                    r="2.25"
+                    fill={color}
+                    stroke="none"
+                  />
+                )}
+
+                <circle
+                  cx={endX}
+                  cy={endY}
+                  r="4.5"
+                  fill="#1e1e24"
+                  vectorEffect="non-scaling-stroke"
+                />
+              </g>
+            </svg>
+          </div>
+        );
+      })}
+    </div>
+  ))}
+</div>
+
+<div className="login-content">
+  <div className="login-logo-frame">
+    <img
+      className="login-logo"
+      src="/CircuitEDU.png"
+      alt="CircuitEDU Logo"
+    />
+  </div>
       <form
         className="login-form"
         onSubmit={handleSubmit}

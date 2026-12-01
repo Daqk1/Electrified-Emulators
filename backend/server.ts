@@ -11,6 +11,7 @@ import User from "./models/User.js";
 import CircuitSubmission from "./models/CircuitSubmission.js";
 import Enrollment from "./models/Enrollments.js";
 import Course from "./models/Course.js";
+
 dotenv.config();
 
 export const app = express();
@@ -34,23 +35,37 @@ app.get("/", (req, res) => {
   res.send("Backend is working!");
 });
 
-// Load the current student's assignment details for the editor.
 app.get("/api/assignment-details/:assignmentId/:userId", async (req, res) => {
   const assignmentId = Number(req.params.assignmentId);
   const userId = Number(req.params.userId);
+
   if (!Number.isInteger(assignmentId) || !Number.isInteger(userId)) {
-    return res.status(400).json({ message: "Invalid assignmentId or userId" });
+    return res.status(400).json({
+      message: "Invalid assignmentId or userId",
+    });
   }
+
   try {
-    const assignment = await Assignment.findOne({ assignmentId, userId })
-      .select("assignmentName description dueAt pointsPossible submissionType status submittedAt");
+    const assignment = await Assignment.findOne({
+      assignmentId,
+      userId,
+    }).select(
+      "assignmentName description dueAt pointsPossible submissionType status submittedAt",
+    );
+
     if (!assignment) {
-      return res.status(404).json({ message: "Assignment not found" });
+      return res.status(404).json({
+        message: "Assignment not found",
+      });
     }
+
     return res.json(assignment);
   } catch (error) {
     console.error("Error fetching assignment details:", error);
-    return res.status(500).json({ message: "Failed to fetch assignment details" });
+
+    return res.status(500).json({
+      message: "Failed to fetch assignment details",
+    });
   }
 });
 
@@ -59,11 +74,11 @@ app.get("/api/assignments/:userId/:courseId", async (req, res) => {
   try {
     const userId = Number(req.params.userId);
     const courseId = Number(req.params.courseId);
+
     const assignments = await Assignment.find({
       userId,
       courseId,
     });
-
     res.json(assignments);
   } catch (error) {
     console.error("Error fetching assignments:", error);
@@ -252,16 +267,18 @@ app.post("/api/login", async (req, res) => {
     }
 
     if (user.password !== password) {
-      return res.status(401).json({
-        message: "Invalid username or password",
-      });
-    }
+return res.status(401).json({
+  message: "Invalid username or password",
+});
+}
 
-    const enrollments = await Enrollment.find({ userId: Number(user.UserID) });
-    const isTeacher = enrollments.some(
-      (enrollment) => enrollment.role === "TeacherEnrollment",
-    );
+const enrollments = await Enrollment.find({
+  userId: Number(user.UserID),
+});
 
+const isTeacher = enrollments.some(
+  (enrollment) => enrollment.role === "TeacherEnrollment",
+);
     return res.status(200).json({
       message: "Login successful!",
       user: {
@@ -549,12 +566,10 @@ app.post("/api/assignments", async (req, res) => {
 
 app.patch("/api/grade/:assignmentId/:userId", async (req, res) => {
   try {
-    // 1. Get assignment ID, student ID, and grade
     const assignmentId = Number(req.params.assignmentId);
     const userId = Number(req.params.userId);
     const grade = req.body.grade;
 
-    // 2. Validate the IDs
     if (
       !Number.isInteger(assignmentId) ||
       !Number.isInteger(userId)
@@ -564,7 +579,6 @@ app.patch("/api/grade/:assignmentId/:userId", async (req, res) => {
       });
     }
 
-    // 3. Validate the grade
     if (
       typeof grade !== "number" ||
       !Number.isFinite(grade) ||
@@ -574,21 +588,17 @@ app.patch("/api/grade/:assignmentId/:userId", async (req, res) => {
         message: "Invalid grade",
       });
     }
-
-    // 4. Find the correct student's assignment
     const assignment = await Assignment.findOne({
       assignmentId: assignmentId,
       userId: userId,
     });
 
-    // 5. Check if the assignment exists
     if (!assignment) {
       return res.status(404).json({
         message: "Student assignment not found",
       });
     }
 
-    // 6. Check the maximum possible grade
     if (
       assignment.pointsPossible != null &&
       grade > assignment.pointsPossible
@@ -598,13 +608,10 @@ app.patch("/api/grade/:assignmentId/:userId", async (req, res) => {
       });
     }
 
-    // 7. Update the grade
     assignment.grade = grade;
 
-    // 8. Save the updated assignment to MongoDB
     await assignment.save();
 
-    // 9. Send the updated grade to the frontend
     return res.status(200).json({
       message: "Grade updated successfully",
       grade: assignment.grade,
@@ -619,8 +626,10 @@ app.patch("/api/grade/:assignmentId/:userId", async (req, res) => {
   }
 });
 
+  
 
 
+// Connect MongoDB and start server
 // Connect MongoDB and start server
 async function startServer() {
   try {
@@ -632,13 +641,9 @@ async function startServer() {
 
     await mongoose.connect(mongoURI);
 
-    await mongoose.connect(mongoURI);
-
     await CircuitSubmission.syncIndexes();
 
     console.log("Database name:", mongoose.connection.name);
-    console.log("MongoDB connected!");
-    console.log("Circuit submission indexes synchronized!");
     console.log("MongoDB connected!");
     console.log("Circuit submission indexes synchronized!");
 
@@ -651,6 +656,9 @@ async function startServer() {
   }
 }
 
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (
+  process.argv[1] &&
+  import.meta.url === pathToFileURL(process.argv[1]).href
+) {
   void startServer();
 }
