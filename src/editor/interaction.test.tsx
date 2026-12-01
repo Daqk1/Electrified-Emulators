@@ -161,9 +161,25 @@ describe('wiring interactions', () => {
     click(760, 402);
     expect(svg.querySelector('.circuit-wire')).toHaveClass('selected');
   });
-  it('cancels on same pin, empty space, Escape and tool changes', () => {
+  it('places user-chosen bends, previews the saved route, and ignores points inside components', () => {
     const { svg, click } = wireSetup();
-    for (const cancel of [() => click(690, 352), () => click(1000, 600),
+    click(690, 352);
+    click(660, 352); // Component body cannot become a waypoint.
+    click(740, 352);
+    click(740, 452);
+    fireEvent.pointerMove(svg, { ...primary, clientX: 830, clientY: 452 });
+    const path = 'M 130 100 L 180 100 L 180 200 L 270 200';
+    expect(svg.querySelector('.circuit-wire-preview')).toHaveAttribute('d', path);
+    click(830, 452);
+    expect(svg.querySelector('.circuit-wire')).toHaveAttribute('d', path);
+    expect(svg.querySelector('.circuit-wire-preview')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Select' }));
+    click(740, 402);
+    expect(svg.querySelector('.circuit-wire')).toHaveClass('selected');
+  });
+  it('cancels on same pin, Escape and tool changes', () => {
+    const { svg, click } = wireSetup();
+    for (const cancel of [() => click(690, 352),
       () => fireEvent.keyDown(window, { key: 'Escape' }), () => fireEvent.click(screen.getByRole('button', { name: 'Select' }))]) {
       click(690, 352);
       expect(svg.querySelector('.circuit-wire-preview')).not.toBeNull();
@@ -172,16 +188,21 @@ describe('wiring interactions', () => {
       expect(svg.querySelectorAll('.circuit-wire')).toHaveLength(0);
     }
   });
-  it('selects wires by world segments and cascades deletion of attached wires', () => {
+  it('keeps wires fixed and individually deletable after component deletion', () => {
     const { svg, click } = wireSetup();
     click(690, 352); click(830, 452);
     fireEvent.click(screen.getByRole('button', { name: 'Select' }));
     click(760, 402);
     expect(svg.querySelector('.circuit-wire')).toHaveClass('selected');
+    const path = svg.querySelector('.circuit-wire')!.getAttribute('d');
     click(660, 352);
     fireEvent.keyDown(window, { key: 'Delete' });
-    expect(svg.querySelectorAll('.circuit-wire')).toHaveLength(0);
+    expect(svg.querySelector('.circuit-wire')).toHaveAttribute('d', path);
     expect(svg.querySelectorAll('.circuit-comp')).toHaveLength(1);
+    click(760, 402);
+    expect(svg.querySelector('.circuit-wire')).toHaveClass('selected');
+    fireEvent.keyDown(window, { key: 'Delete' });
+    expect(svg.querySelectorAll('.circuit-wire')).toHaveLength(0);
   });
 });
 
@@ -217,6 +238,6 @@ describe('inspector and netlist', () => {
     fireEvent.keyDown(window, { key: 'Delete' });
     fireEvent.click(screen.getByRole('button', { name: 'Netlist' }));
     expect(screen.getByLabelText('Circuit netlist').textContent).not.toContain('R2');
-    expect(svg.querySelectorAll('.circuit-wire')).toHaveLength(0);
+    expect(svg.querySelectorAll('.circuit-wire')).toHaveLength(1);
   });
 });

@@ -29,6 +29,9 @@ export function editorReducer(state: EditorState, action: EditorAction): EditorS
     case 'updateWirePreview':
       return state.wiring ? { ...state, wiring: { ...state.wiring, preview: action.position, hoverPin: action.hoverPin } } : state;
     case 'cancelWire': return { ...state, wiring: null };
+    case 'addWireWaypoint':
+      return state.wiring ? { ...state, wiring: { ...state.wiring,
+        waypoints: [...(state.wiring.waypoints ?? []), action.position], preview: action.position, hoverPin: null } } : state;
     case 'startDrag': return { ...state, drag: action.drag };
     case 'endDrag': return { ...state, drag: null };
     case 'pan': return { ...state, viewport: { ...state.viewport, panX: action.panX, panY: action.panY } };

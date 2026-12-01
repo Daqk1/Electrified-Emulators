@@ -50,7 +50,7 @@ export function CircuitScene({
       {variant === "canvas" && (
         <g data-layer="preview">
           {previewFrom && previewTo && (
-            <WirePreview from={previewFrom} to={previewTo} obstacles={getWireObstacles(circuit)} />
+            <WirePreview from={previewFrom} to={previewTo} obstacles={getWireObstacles(circuit)} waypoints={wiring?.waypoints ?? []} />
           )}
         </g>
       )}

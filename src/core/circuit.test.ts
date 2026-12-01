@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { circuitWithRoute, deepFreeze, part, wire } from '../test/coreHelpers';
 import { addComponent, addWire, canConnect, cloneCircuit, createComponent, deleteSelected, hasId, hasPin, isDuplicateWire, isPinConnected, moveComponent, rotateSelected, samePin, updateComponent } from './circuit';
-import { getPinAbsolutePosition } from './geometry';
+import { getCircuitWireRoute, getPinAbsolutePosition } from './geometry';
 
 describe('immutable component operations', () => {
   it('creates defaults with injected unique IDs and gap-filling labels', () => {
@@ -108,7 +108,7 @@ describe('wire validity', () => {
 });
 
 describe('deletion', () => {
-  it('cascades wires attached at either end, preserving unrelated parts and wires', () => {
+  it('preserves fixed wires attached at either end when deleting components', () => {
     const original = circuitWithRoute();
     original.components.push(part({ id: 'r3', label: 'R3', x: 300 }));
     original.wires.push(
@@ -118,7 +118,10 @@ describe('deletion', () => {
     const frozen = deepFreeze(original);
     const deleted = deleteSelected(frozen, { type: 'component', id: 'r1' });
     expect(deleted.components.map((part) => part.id)).toEqual(['r2', 'r3']);
-    expect(deleted.wires.map((wire) => wire.id)).toEqual(['unrelated']);
+    expect(deleted.wires.map((wire) => wire.id)).toEqual(['w1', 'w2', 'unrelated']);
+    for (const wire of deleted.wires) {
+      expect(getCircuitWireRoute(deleted, wire)).toEqual(getCircuitWireRoute(original, original.wires.find((item) => item.id === wire.id)!));
+    }
     expect(frozen.wires).toHaveLength(3);
   });
   it('deletes one wire and safely ignores missing/no selection', () => {

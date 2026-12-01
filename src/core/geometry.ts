@@ -98,6 +98,7 @@ export function wireRoute(
   from: Point,
   to: Point,
   obstacles: readonly WireObstacle[] = [],
+  preferElbow = false,
 ): WireRoute {
   // Leave room for both the wire stroke and the symbol stroke.
   obstacles = obstacles.map(({ left, top, right, bottom }) => ({
@@ -109,6 +110,7 @@ export function wireRoute(
     && point.y > obstacle.top + GEOMETRY_EPSILON && point.y < obstacle.bottom - GEOMETRY_EPSILON);
   if (inside(from) || inside(to)) return [];
   const xCandidates = [
+    ...(preferElbow ? [to.x, from.x] : []),
     (from.x + to.x) / 2,
     ...obstacles.flatMap((obstacle) => [obstacle.left, obstacle.right]),
   ];
@@ -175,6 +177,19 @@ export function wireRoute(
   }
   return []; // Never fall back to a path through a component.
 
+}
+
+// Preserve every clicked point while routing each leg around component bodies.
+export function wireRouteVia(from: Point, to: Point, obstacles: readonly WireObstacle[], waypoints: readonly Point[] = []): Point[] {
+  if (!waypoints.length) return wireRoute(from, to, obstacles);
+  const points = [from, ...waypoints, to];
+  const route: Point[] = [from];
+  for (let index = 1; index < points.length; index++) {
+    const leg = wireRoute(points[index - 1]!, points[index]!, obstacles, true);
+    if (!leg.length) return [];
+    for (const point of leg) if (!samePoint(route.at(-1)!, point)) route.push(point);
+  }
+  return route;
 }
 
 function routeLength(route: readonly Point[]): number {

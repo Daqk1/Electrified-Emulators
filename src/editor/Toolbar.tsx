@@ -14,7 +14,7 @@ export function Toolbar({ onZoom, files, status, beforeSignOut }: {
     <div className="toolbar-group" role="group" aria-label="Editing tools">
       {(['select', 'wire', 'drag'] as const).map((tool) => <button key={tool} type="button"
         className={`btn${editor.tool === tool ? ' active' : ''}`} aria-pressed={editor.tool === tool}
-        title={tool === 'select' ? 'Select & Move (V)' : tool === 'wire' ? 'Pin-to-Pin Wire (W)' : 'Pan Canvas (Space / H)'}
+        title={tool === 'select' ? 'Select & Move (V)' : tool === 'wire' ? 'Wire (W): click a pin, click to place bends, then click another pin. Escape cancels.' : 'Pan Canvas (Space / H)'}
         onClick={() => dispatch({ type: 'setTool', tool })}>
         <span className="btn-icon" aria-hidden="true">{tool === 'select' ? '↖' : tool === 'wire' ? '⚡' : '✋'}</span>
         {tool === 'select' ? 'Select' : tool === 'wire' ? 'Wire' : 'Pan'}

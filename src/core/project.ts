@@ -89,7 +89,7 @@ export function validateProject(value: unknown): CircuitState {
     };
     const next = addWire(circuit, wire);
     if (next === circuit) {
-      throw new ProjectFormatError(`${path} must connect two existing, distinct pins without duplicating another wire.`);
+      throw new ProjectFormatError(`${path} must have distinct valid pins or saved endpoints for deleted components, without duplicating another wire.`);
     }
     circuit = next;
   }

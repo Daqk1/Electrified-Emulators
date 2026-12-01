@@ -16,6 +16,7 @@ export type EditorAction = CircuitAction
   | { type: 'startWire'; from: PinRef; position: Point }
   | { type: 'updateWirePreview'; position: Point; hoverPin: PinRef | null }
   | { type: 'cancelWire' }
+  | { type: 'addWireWaypoint'; position: Point }
   | { type: 'startDrag'; drag: Drag }
   | { type: 'endDrag' }
   | { type: 'pan'; panX: number; panY: number }
