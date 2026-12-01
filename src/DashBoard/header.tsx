@@ -1,14 +1,15 @@
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { SVG } from "@svgdotjs/svg.js";
 
-export default function Header() {
+export default function Header({ compact = false, children, beforeSignOut }: { compact?: boolean; children?: ReactNode; beforeSignOut?: () => Promise<boolean> }) {
   const svgRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLDivElement>(null);
 
   const [isProfileOpen, setIsProfileOpen] = useState(false);
 
   useEffect(() => {
+    if (compact) return;
     const container = svgRef.current;
 
     if (!container) return;
@@ -59,7 +60,7 @@ export default function Header() {
       window.removeEventListener("resize", drawHeader);
       container.innerHTML = "";
     };
-  }, []);
+  }, [compact]);
 
   useEffect(() => {
     function handleOutsideClick(event: MouseEvent) {
@@ -86,7 +87,8 @@ export default function Header() {
     };
   }, []);
 
-  function handleSignOut() {
+  async function handleSignOut() {
+    if (beforeSignOut && !await beforeSignOut()) return;
     sessionStorage.removeItem("userId");
     sessionStorage.removeItem("role");
     localStorage.removeItem("userId");
@@ -96,8 +98,17 @@ export default function Header() {
   }
 
   return (
-    <div className="dashboard-header" ref={headerRef}>
-      <div ref={svgRef}></div>
+    <div className={`dashboard-header${compact ? " dashboard-header-compact" : ""}`} ref={headerRef}>
+      {compact ? <>
+        <a className="toolbar-brand" href="/dashboard" aria-label="CircuitEDU dashboard">
+          <img src="/CircuitEDU.png" alt="CircuitEDU" />
+        </a>
+        <div className="toolbar-controls" onClick={() => setIsProfileOpen(false)}>{children}</div>
+        <button type="button" className="btn toolbar-account" aria-label="Account menu"
+          aria-expanded={isProfileOpen} onClick={() => setIsProfileOpen((open) => !open)}>
+          <img src="/avatar.png" alt="" />
+        </button>
+      </> : <div ref={svgRef}></div>}
 
       {isProfileOpen && (
         <div className="profile-dropdown">

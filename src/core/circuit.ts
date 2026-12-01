@@ -84,7 +84,7 @@ export function deleteSelected(circuit: CircuitState, selection: Selection): Cir
     if (!circuit.components.some((component) => component.id === selection.id)) return circuit;
     return {
       components: circuit.components.filter((component) => component.id !== selection.id),
-      wires: fixWirePositions(circuit).filter((wire) => wire.from.compId !== selection.id && wire.to.compId !== selection.id),
+      wires: fixWirePositions(circuit),
     };
   }
   if (!circuit.wires.some((wire) => wire.id === selection.id)) return circuit;
@@ -111,7 +111,16 @@ export function canConnect(circuit: CircuitState, from: PinRef, to: PinRef): boo
 }
 
 export function addWire(circuit: CircuitState, wire: CircuitWire): CircuitState {
-  if (!wire.id || hasId(circuit, wire.id) || !canConnect(circuit, wire.from, wire.to)) return circuit;
+  // Deleted components leave fixed wire ends behind. They need saved geometry
+  // to survive saving/loading; an invalid pin on an existing component is still rejected.
+  const validEnd = (end: 'from' | 'to') => {
+    const ref = wire[end];
+    const position = end === 'from' ? wire.route?.[0] ?? wire.fromPosition : wire.route?.at(-1) ?? wire.toPosition;
+    return hasPin(circuit, ref) || (!circuit.components.some((part) => part.id === ref.compId)
+      && position !== undefined && Number.isFinite(position.x) && Number.isFinite(position.y));
+  };
+  if (!wire.id || hasId(circuit, wire.id) || samePin(wire.from, wire.to)
+    || isDuplicateWire(circuit.wires, wire.from, wire.to) || !validEnd('from') || !validEnd('to')) return circuit;
   return {
     ...circuit,
     wires: [...circuit.wires, { ...wire, from: { ...wire.from }, to: { ...wire.to } }],

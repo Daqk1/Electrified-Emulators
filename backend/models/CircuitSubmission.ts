@@ -4,6 +4,7 @@ interface ICircuitSubmission {
   userId: number;
   assignmentId?: number;
   projectId?: string;
+  revision: number;
   circuit: {
     components: unknown[];
     wires: unknown[];
@@ -15,6 +16,7 @@ const circuitSubmissionSchema = new Schema<ICircuitSubmission>(
     userId: { type: Number, required: true, index: true },
     assignmentId: { type: Number, index: true },
     projectId: { type: String, index: true },
+    revision: { type: Number, default: 0, min: 0 },
     circuit: {
       components: { type: [Schema.Types.Mixed], required: true },
       wires: { type: [Schema.Types.Mixed], required: true },

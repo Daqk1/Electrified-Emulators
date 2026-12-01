@@ -67,8 +67,7 @@ export type EditorState = {
   gridSize: 20;
   snapToGrid: boolean;
   cursor: Point;
-  wiring: { from: PinRef; preview: Point; hoverPin: PinRef | null } | null;
+  wiring: { from: PinRef; preview: Point; hoverPin: PinRef | null; waypoints?: Point[] } | null;
   drag: Drag;
-  activeTab: 'inspector' | 'netlist';
-  modal: { title: string; message: string } | null;
+  modal: { type: 'notice'; title: string; message: string } | { type: 'netlist' } | null;
 };

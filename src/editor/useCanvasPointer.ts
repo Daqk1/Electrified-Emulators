@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent, RefObject } from 'react';
 import { screenToWorld, zoomViewport } from '../core/viewport';
 import { findComponentAtWorldPos, findPinAtWorldPos, findWireAtWorldPos, wirePreviewTarget } from '../core/hitTests';
-import { snap } from '../core/geometry';
+import { getPinAbsolutePosition, getWireObstacles, snap, wireRouteVia } from '../core/geometry';
 import { useEditor } from '../state/EditorProvider';
 import { useCircuitCommands } from './useCircuitCommands';
 
@@ -49,7 +49,14 @@ export function useCanvasPointer(svgRef: RefObject<SVGSVGElement | null>) {
     const point = screenToWorld({ x: event.clientX, y: event.clientY }, event.currentTarget.getBoundingClientRect(), editor.viewport);
     const pin = findPinAtWorldPos(circuit, point);
     if (pin) { event.preventDefault(); wirePin(pin); return; }
-    if (editor.wiring) { dispatch({ type: 'cancelWire' }); return; }
+    if (editor.wiring) {
+      const position = { x: snap(point.x, editor.snapToGrid), y: snap(point.y, editor.snapToGrid) };
+      const from = getPinAbsolutePosition(circuit, editor.wiring.from);
+      if (from && wireRouteVia(from, position, getWireObstacles(circuit), editor.wiring.waypoints).length) {
+        dispatch({ type: 'addWireWaypoint', position });
+      }
+      return;
+    }
     if (editor.tool === 'drag') { startPan(); return; }
     const component = findComponentAtWorldPos(circuit, point);
     if (component) {

@@ -1,29 +1,30 @@
 import { StrictMode } from 'react';
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { Editor } from '../editor/Editor';
 import { EditorProvider, useEditor } from '../state/EditorProvider';
 import { mockSvgRect } from './svg';
 
 describe('editor scaffold', () => {
+  beforeEach(() => window.history.replaceState(null, '', '/editor'));
   it('starts with an empty circuit and the prototype viewport under StrictMode', () => {
     render(<StrictMode><App /></StrictMode>);
 
-    expect(screen.getByRole('heading', { name: 'CircuitEDU' })).toBeInTheDocument();
+    expect(document.querySelector('.dashboard-header')).toBeInTheDocument();
     expect(screen.getByRole('complementary', { name: 'Symbol library' })).toBeInTheDocument();
-    expect(screen.getByRole('complementary', { name: 'Component properties' })).toBeInTheDocument();
-    expect(screen.getByText('Tool: Select & Move')).toBeInTheDocument();
-    expect(screen.getByText(/Select a component or wire/)).toBeInTheDocument();
+    expect(screen.getByRole('complementary', { name: 'Inspector' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Select' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByRole('tab', { name: 'Assignment Details', selected: true })).toBeInTheDocument();
 
     const canvas = screen.getByRole('img', { name: 'Circuit schematic' });
     expect(canvas).toHaveStyle({ cursor: 'default' });
     expect(canvas.querySelector('#world-root')).toHaveAttribute('transform', 'translate(300, 200) scale(1)');
-    expect(screen.getByText('X: 0, Y: 0')).toBeInTheDocument();
-    expect(screen.getByText('Enabled (20px)')).toBeInTheDocument();
-    expect(screen.getByText('Components:')).toHaveTextContent('Components: 0');
-    expect(screen.getByText('Nets / Wires:')).toHaveTextContent('Nets / Wires: 0');
-    expect(screen.getByText('Zoom:')).toHaveTextContent('Zoom: 100%');
+    expect(screen.getByRole('button', { name: 'Snap to grid' })).toHaveAttribute('aria-pressed', 'true');
+    expect(canvas.querySelectorAll('.circuit-comp, .circuit-wire')).toHaveLength(0);
+    expect(screen.getByLabelText('Current zoom')).toHaveTextContent('100%');
+    expect(screen.queryByText(/Prototype/)).not.toBeInTheDocument();
+    expect(document.querySelector('footer')).toBeNull();
   });
 
   it('keeps each provider independent while routing typed events to both state owners', () => {
@@ -55,10 +56,10 @@ describe('editor scaffold', () => {
 
     const first = within(screen.getByRole('region', { name: 'First editor' }));
     const second = within(screen.getByRole('region', { name: 'Second editor' }));
-    expect(first.getByText('Tool: Canvas Dragging')).toBeInTheDocument();
-    expect(first.getByText('Components:')).toHaveTextContent('Components: 1');
-    expect(second.getByText('Tool: Select & Move')).toBeInTheDocument();
-    expect(second.getByText('Components:')).toHaveTextContent('Components: 0');
+    expect(first.getByRole('button', { name: 'Pan' })).toHaveAttribute('aria-pressed', 'true');
+    expect(first.getByRole('img', { name: 'Circuit schematic' }).querySelectorAll('.circuit-comp')).toHaveLength(1);
+    expect(second.getByRole('button', { name: 'Select' })).toHaveAttribute('aria-pressed', 'true');
+    expect(second.getByRole('img', { name: 'Circuit schematic' }).querySelectorAll('.circuit-comp')).toHaveLength(0);
   });
 
   it('supports SVG rectangles and pointer capture in the interaction test environment', () => {

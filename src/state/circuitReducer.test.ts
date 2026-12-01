@@ -17,7 +17,7 @@ describe('circuit reducer', () => {
     expect(circuitReducer(state, { type: 'completeWire', wire: wire({ id: 'duplicate' }) })).toBe(state);
     state = circuitReducer(state, { type: 'deleteSelected', selection: { type: 'component', id: 'r1' } });
     expect(state.components.map((component) => component.id)).toEqual(['r2']);
-    expect(state.wires).toEqual([]);
+    expect(state.wires.map((wire) => wire.id)).toEqual(['w1']);
     expect(initial).toEqual({ components: [], wires: [] });
   });
   it('loads owned copies and ignores editor-only events', () => {

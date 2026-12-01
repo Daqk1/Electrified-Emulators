@@ -4,7 +4,7 @@ import { part, wire } from '../test/coreHelpers';
 import { EditorProvider, useEditor } from './EditorProvider';
 
 describe('shared editor dispatch', () => {
-  it('applies batched circuit events in order and keeps selection and cascade deletion consistent', () => {
+  it('applies batched circuit events in order and preserves wires on component deletion', () => {
     const { result } = renderHook(useEditor, { wrapper: EditorProvider });
     act(() => {
       result.current.dispatch({ type: 'addComponent', component: part() });
@@ -19,7 +19,7 @@ describe('shared editor dispatch', () => {
 
     act(() => result.current.dispatch({ type: 'deleteSelected', selection: result.current.editor.selection }));
     expect(result.current.circuit.components.map((component) => component.id)).toEqual(['r1']);
-    expect(result.current.circuit.wires).toEqual([]);
+    expect(result.current.circuit.wires.map((wire) => wire.id)).toEqual(['w1']);
     expect(result.current.editor.selection).toBeNull();
   });
 });

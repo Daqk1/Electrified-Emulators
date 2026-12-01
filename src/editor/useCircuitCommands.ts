@@ -1,5 +1,5 @@
-import { createComponent, hasId } from '../core/circuit';
-import { getPinAbsolutePosition, snap } from '../core/geometry';
+import { createComponent, hasId, samePin } from '../core/circuit';
+import { getPinAbsolutePosition, getWireObstacles, snap, wireRouteVia } from '../core/geometry';
 import { COMPONENT_TEMPLATES } from '../core/templates';
 import type { CircuitState, ComponentType, PinRef, Point } from '../core/types';
 import { useEditor } from '../state/EditorProvider';
@@ -25,9 +25,14 @@ export function useCircuitCommands() {
     const { circuit, editor } = getSnapshot();
     const position = getPinAbsolutePosition(circuit, pin);
     if (!position) return;
-    if (editor.wiring) dispatch({ type: 'completeWire', wire: {
-      id: uniqueId(circuit, 'wire'), from: editor.wiring.from, to: pin,
-    } });
+    if (editor.wiring) {
+      if (samePin(editor.wiring.from, pin)) { dispatch({ type: 'cancelWire' }); return; }
+      const from = getPinAbsolutePosition(circuit, editor.wiring.from);
+      const route = from && wireRouteVia(from, position, getWireObstacles(circuit), editor.wiring.waypoints);
+      if (route && route.length >= 2) dispatch({ type: 'completeWire', wire: {
+        id: uniqueId(circuit, 'wire'), from: editor.wiring.from, to: pin, route,
+      } });
+    }
     else dispatch({ type: 'startWire', from: pin, position });
   };
   return { placePart, wirePin };

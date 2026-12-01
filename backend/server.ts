@@ -2,6 +2,7 @@ import express from "express";
 import mongoose from "mongoose";
 import cors from "cors";
 import dotenv from "dotenv";
+import { pathToFileURL } from "node:url";
 
 // Import MongoDB models
 import Assignment from "./models/Assignment.js";
@@ -12,7 +13,7 @@ import Enrollment from "./models/Enrollments.js";
 import Course from "./models/Course.js";
 dotenv.config();
 
-const app = express();
+export const app = express();
 const PORT = 5001;
 
 // Middleware
@@ -31,6 +32,26 @@ app.use(express.json());
 // Test backend
 app.get("/", (req, res) => {
   res.send("Backend is working!");
+});
+
+// Load the current student's assignment details for the editor.
+app.get("/api/assignment-details/:assignmentId/:userId", async (req, res) => {
+  const assignmentId = Number(req.params.assignmentId);
+  const userId = Number(req.params.userId);
+  if (!Number.isInteger(assignmentId) || !Number.isInteger(userId)) {
+    return res.status(400).json({ message: "Invalid assignmentId or userId" });
+  }
+  try {
+    const assignment = await Assignment.findOne({ assignmentId, userId })
+      .select("assignmentName description dueAt pointsPossible submissionType status submittedAt");
+    if (!assignment) {
+      return res.status(404).json({ message: "Assignment not found" });
+    }
+    return res.json(assignment);
+  } catch (error) {
+    console.error("Error fetching assignment details:", error);
+    return res.status(500).json({ message: "Failed to fetch assignment details" });
+  }
 });
 
 // Load assignments from MongoDB
@@ -118,10 +139,11 @@ app.get("/api/circuits", async (req, res) => {
 // Create or update the current user's circuit for an assignment or project.
 app.put("/api/circuits", async (req, res) => {
   try {
-    const { userId, assignmentId, projectId, circuit } = req.body as {
+    const { userId, assignmentId, projectId, circuit, revision } = req.body as {
       userId?: number;
       assignmentId?: number;
       projectId?: string;
+      revision?: number;
       circuit?: {
         components: unknown[];
         wires: unknown[];
@@ -134,6 +156,7 @@ app.put("/api/circuits", async (req, res) => {
 
     if (
       !Number.isFinite(numericUserId) ||
+      !Number.isSafeInteger(revision) || revision === undefined || revision < 0 ||
       (numericAssignmentId === undefined && !projectId) ||
       (numericAssignmentId !== undefined &&
         !Number.isFinite(numericAssignmentId)) ||
@@ -143,14 +166,18 @@ app.put("/api/circuits", async (req, res) => {
     ) {
       return res.status(400).json({
         message:
-          "userId, assignmentId or projectId, and a valid circuit are required",
+          "userId, assignmentId or projectId, a nonnegative integer revision, and a valid circuit are required",
       });
     }
 
     if (numericAssignmentId !== undefined) {
       const saved = await CircuitSubmission.findOneAndUpdate(
-        { userId: numericUserId, assignmentId: numericAssignmentId },
         {
+          userId: numericUserId, assignmentId: numericAssignmentId,
+          ...(revision === 0 ? { $or: [{ revision: 0 }, { revision: { $exists: false } }] } : { revision }),
+        },
+        {
+          $inc: { revision: 1 },
           $set: {
             userId: numericUserId,
             assignmentId: numericAssignmentId,
@@ -174,8 +201,12 @@ app.put("/api/circuits", async (req, res) => {
     }
 
     const saved = await CircuitSubmission.findOneAndUpdate(
-      { userId: numericUserId, projectId },
       {
+        userId: numericUserId, projectId,
+        ...(revision === 0 ? { $or: [{ revision: 0 }, { revision: { $exists: false } }] } : { revision }),
+      },
+      {
+        $inc: { revision: 1 },
         $set: {
           userId: numericUserId,
           projectId,
@@ -191,6 +222,10 @@ app.put("/api/circuits", async (req, res) => {
 
     return res.json(saved);
   } catch (error) {
+    // A stale revision tries to insert the same unique user/target pair.
+    if (error instanceof mongoose.mongo.MongoServerError && error.code === 11000) {
+      return res.status(409).json({ message: "Circuit changed. Reload before saving again." });
+    }
     console.error("Circuit save error:", error);
     return res.status(500).json({ message: "Failed to save circuit" });
   }
@@ -616,4 +651,6 @@ async function startServer() {
   }
 }
 
-startServer();
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  void startServer();
+}

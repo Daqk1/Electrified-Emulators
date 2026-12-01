@@ -3,12 +3,29 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import legacy from '../test/fixtures/legacy-project.json';
 import { deepFreeze, part, circuitWithRoute } from '../test/coreHelpers';
-import { moveComponent } from './circuit';
+import { deleteSelected, moveComponent } from './circuit';
 import { createDemoCircuit } from './demo';
 import { parseProject, ProjectFormatError, serializeProject, validateProject } from './project';
 import { COMPONENT_TEMPLATES } from './templates';
 
 describe('legacy project compatibility', () => {
+  it('saves and reloads fixed wires after either or both components are deleted', () => {
+    let circuit = circuitWithRoute();
+    for (const id of ['r1', 'r2']) {
+      circuit = deleteSelected(circuit, { type: 'component', id });
+      expect(circuit.wires).toHaveLength(1);
+      expect(parseProject(serializeProject(circuit, 'now'))).toEqual(circuit);
+    }
+    expect(circuit.components).toHaveLength(0);
+  });
+  it('round-trips routes with more than three segments', () => {
+    const circuit = circuitWithRoute();
+    circuit.wires[0]!.route = [
+      { x: 30, y: 0 }, { x: 40, y: 0 }, { x: 40, y: -40 },
+      { x: 120, y: -40 }, { x: 120, y: 100 }, { x: 130, y: 100 },
+    ];
+    expect(parseProject(serializeProject(circuit, 'now'))).toEqual(circuit);
+  });
   it('round-trips the actual prototype JSON without altering its circuit or envelope', () => {
     const raw = readFileSync(new URL('../test/fixtures/legacy-project.json', import.meta.url), 'utf8');
     const loaded = parseProject(raw);

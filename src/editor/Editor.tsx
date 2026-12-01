@@ -1,4 +1,3 @@
-import type { Tool } from "../core/types";
 import { useEditor } from "../state/EditorProvider";
 import { Canvas } from "./Canvas";
 import { Palette } from "./Palette";
@@ -9,36 +8,19 @@ import { screenToWorld, zoomViewport } from "../core/viewport";
 import { useCircuitCommands } from "./useCircuitCommands";
 import { isComponentType } from "../core/templates";
 import { Inspector } from "./Inspector";
-import { NetlistPanel } from "./NetlistPanel";
-import { StatusBar } from "./StatusBar";
+import { AssignmentDetails } from "./AssignmentDetails";
 import { Modal } from "./Modal";
 import { useProjectFiles } from "../files/useProjectFiles";
 import { useCircuitPersistence } from "./useCircuitPersistence";
-import { useId, useRef, useState } from "react";
-
-const toolAppearance: Record<
-  Tool,
-  { text: string; color: string; cursor: string }
-> = {
-  select: { text: "Tool: Select & Move", color: "#00b4d8", cursor: "default" },
-  wire: {
-    text: "Tool: Smart Pin-to-Pin Wiring",
-    color: "#06d6a0",
-    cursor: "crosshair",
-  },
-  drag: { text: "Tool: Canvas Dragging", color: "#ffd166", cursor: "grab" },
-};
+import { useEffect, useId, useRef, useState } from "react";
 
 // The editor composes UI and browser I/O; rendering and circuit math stay separate.
 export function Editor() {
- 
   const { circuit, editor, dispatch, getSnapshot } = useEditor();
 
-  // Get user ID
   const storedUserId = localStorage.getItem("userId");
   const userId = storedUserId ? Number(storedUserId) : undefined;
 
-  // Get assignment ID from URL
   const params = new URLSearchParams(window.location.search);
   const storedAssignmentId = params.get("assignmentId");
 
@@ -49,47 +31,84 @@ export function Editor() {
   const svgRef = useRef<SVGSVGElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const files = useProjectFiles();
-  const tabId = useId();
   const pointer = useCanvasPointer(svgRef);
   const { placePart } = useCircuitCommands();
 
-  const { persistenceEnabled, saveStatus } = useCircuitPersistence(
+  const { persistenceEnabled, saveStatus, flush, retryLoad } = useCircuitPersistence(
     circuit,
     dispatch,
     userId !== undefined && Number.isFinite(userId)
       ? userId
       : undefined,
+    getSnapshot,
   );
 
-  useKeyboardShortcuts();
-
-  const tool = toolAppearance[editor.tool];
+  const [leaving, setLeaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const loading = saveStatus === "loading" || saveStatus === "load-failed";
+  const blocked = loading || submitting || leaving;
+  useKeyboardShortcuts(blocked);
+
+  const selectedComponent = editor.selection?.type === "component"
+    ? circuit.components.find((component) => component.id === editor.selection?.id)
+    : undefined;
+  const inspectorId = useId();
+  const [inspectorTab, setInspectorTab] = useState<'assignment' | 'component'>('assignment');
+  useEffect(() => {
+    setInspectorTab(selectedComponent ? 'component' : 'assignment');
+  }, [editor.selection, selectedComponent?.id]);
+  const assignmentLinked = assignmentId !== undefined && Number.isInteger(assignmentId);
+  const cursor = editor.drag?.kind === "pan" ? "grabbing" : editor.tool === "drag" ? "grab" : editor.tool === "wire" ? "crosshair" : "default";
+  const [submissionError, setSubmissionError] = useState("");
+  async function saveBeforeLeaving() {
+    setSubmissionError("");
+    setLeaving(true);
+    files.cancelPendingLoad();
+    try {
+      await flush();
+      return true;
+    } catch {
+      setSubmissionError("Unable to save your changes. Please retry before leaving.");
+      setLeaving(false);
+      return false;
+    }
+  }
+  async function submitAssignment() {
+    setSubmissionError("");
+    if (userId === undefined || !Number.isInteger(userId)) {
+      setSubmissionError("Sign in to submit this assignment.");
+      return;
+    }
+    if (!assignmentLinked) return;
+    setSubmitting(true);
+    files.cancelPendingLoad();
+    try {
+      await flush();
+      await updateAssignment(assignmentId, userId);
+      files.cancelPendingLoad();
+      window.location.href = "/dashboard";
+    } catch {
+      setSubmissionError("Unable to submit assignment. Please try again.");
+      setSubmitting(false);
+    }
+  }
+
   return (
-    <>
-      <header>
-        <div className="brand">
-          <div
-            className="brand-icon"
-            aria-hidden="true"
-            onClick={() => (window.location.href = "/dashboard")}
-          >
-            ⚡
-          </div>
-          <h1 className="brand-title">CircuitEDU</h1>
-          <span className="brand-badge">Prototype v1.0</span>
-          {persistenceEnabled && (
-            <span
-              className={`autosave-status autosave-status-${saveStatus}`}
-              aria-live="polite"
-            >
-              {saveStatus === "saving" && "Autosaving in progress"}
-              {saveStatus === "saved" && "Up to date!"}
-              {saveStatus === "failed" && "Save failed"}
-            </span>
-          )}
-        </div>
+    <div className="circuit-editor" onClickCapture={(event) => {
+      if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+      const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>("a[href]") : null;
+      if (!persistenceEnabled || !link || link.target === "_blank" || link.hasAttribute("download")) return;
+      event.preventDefault();
+      if (blocked) return;
+      void saveBeforeLeaving().then((saved) => { if (saved) window.location.href = link.href; });
+    }}>
+      {persistenceEnabled && loading && <p role={saveStatus === "load-failed" ? "alert" : "status"}>
+        {saveStatus === "load-failed" ? <>Unable to load your saved circuit. Editing is paused to protect your work. <button type="button" onClick={retryLoad}>Retry loading</button></> : "Loading saved circuit…"}
+      </p>}
+      {submissionError && <p className="submission-error" role="alert">{submissionError}</p>}
+      <div className="editor-content" inert={!!editor.modal || blocked}>
         <Toolbar
+          beforeSignOut={saveBeforeLeaving}
           files={{
             onPng: files.exportPng,
             onSvg: files.exportSvg,
@@ -108,37 +127,14 @@ export function Editor() {
                 }),
               });
           }}
+          status={<>
+            {persistenceEnabled && !loading && <span className={`autosave-status autosave-status-${saveStatus}`} role="status">
+              {saveStatus === "saving" ? "Saving…" : saveStatus === "saved" ? "All changes saved" : saveStatus === "failed" ? <>Save failed. <button type="button" onClick={() => { void flush().catch(() => {}); }}>Retry saving</button></> : saveStatus === "conflict" ? "Save conflict. Download your circuit before reloading." : "Autosave ready"}
+            </span>}
+            {assignmentLinked && <button type="button" className="btn btn-primary" disabled={blocked}
+              onClick={submitAssignment}>{submitting ? "Submitting…" : "Submit"}</button>}
+          </>}
         />
-        <button
-  type="button"
-    className="btn btn-primary"
-    disabled={submitting}
-    onClick={async () => {
-    if (assignmentId === undefined || userId === undefined) {
-      console.error("Missing assignmentId or userId");
-      return;
-    }
-
-    try {
-      setSubmitting(true);
-
-      console.log("Submitting:", {
-        assignmentId,
-        userId,
-      });
-
-      await updateAssignment(assignmentId, userId);
-
-      files.cancelPendingLoad();
-      window.location.href = "/dashboard";
-    } catch (error) {
-      console.error("Submit failed:", error);
-      setSubmitting(false);
-    }
-  }}
->
-  {submitting ? "Submitting..." : "Submit"}
-</button>
         <input
           ref={fileRef}
           type="file"
@@ -151,106 +147,85 @@ export function Editor() {
             if (file) void files.load(file);
           }}
         />
-      </header>
 
-      <div className="app-container">
-        <Palette
-          onPlace={(type) => {
-            const rect = svgRef.current?.getBoundingClientRect();
-            if (rect)
-              placePart(
-                type,
-                screenToWorld(
-                  {
-                    x: rect.left + rect.width / 2,
-                    y: rect.top + rect.height / 2,
-                  },
-                  rect,
-                  getSnapshot().editor.viewport,
-                ),
-              );
-          }}
-        />
-
-        <main
-          className="canvas-wrapper"
-          aria-label="Circuit workspace"
-          tabIndex={0}
-        >
-          <div className="mode-indicator">
-            <span
-              className="mode-dot"
-              style={{ backgroundColor: tool.color }}
-            />
-            <span>{tool.text}</span>
-          </div>
-          <Canvas
-            ref={svgRef}
-            {...pointer}
-            circuit={circuit}
-            viewport={editor.viewport}
-            selection={editor.selection}
-            wiring={editor.wiring}
-            cursor={editor.drag?.kind === "pan" ? "grabbing" : tool.cursor}
-            onDragOver={(event) => event.preventDefault()}
-            onDrop={(event) => {
-              event.preventDefault();
-              const type = event.dataTransfer.getData("circuit/component-type");
-              if (isComponentType(type))
+        <div className="app-container editor-workspace">
+          <Palette
+            onPlace={(type) => {
+              const rect = svgRef.current?.getBoundingClientRect();
+              if (rect)
                 placePart(
                   type,
                   screenToWorld(
-                    { x: event.clientX, y: event.clientY },
-                    event.currentTarget.getBoundingClientRect(),
+                    {
+                      x: rect.left + rect.width / 2,
+                      y: rect.top + rect.height / 2,
+                    },
+                    rect,
                     getSnapshot().editor.viewport,
                   ),
                 );
             }}
           />
-        </main>
 
-        <aside className="sidebar-right" aria-label="Component properties">
-          <div
-            className="tab-nav"
-            role="tablist"
-            aria-label="Circuit information"
+          <main
+            className="canvas-wrapper"
+            aria-label="Circuit workspace"
+            tabIndex={0}
           >
-            {(["inspector", "netlist"] as const).map((tab) => (
-              <button
-                key={tab}
-                type="button"
-                role="tab"
-                id={`${tabId}-${tab}`}
-                aria-selected={editor.activeTab === tab}
-                aria-controls={`${tabId}-panel`}
-                className={`tab-btn${editor.activeTab === tab ? " active" : ""}`}
-                onClick={() => dispatch({ type: "setTab", tab })}
-              >
-                {tab === "inspector" ? "Properties" : "Netlist / Nodes"}
-              </button>
-            ))}
-          </div>
-          <div
-            className="inspector-body"
-            role="tabpanel"
-            id={`${tabId}-panel`}
-            aria-labelledby={`${tabId}-${editor.activeTab}`}
-          >
-            {editor.activeTab === "inspector" ? (
-              <Inspector />
-            ) : (
-              <NetlistPanel />
-            )}
-          </div>
-        </aside>
+            <Canvas
+              ref={svgRef}
+              {...pointer}
+              circuit={circuit}
+              viewport={editor.viewport}
+              selection={editor.selection}
+              wiring={editor.wiring}
+              cursor={cursor}
+              onDragOver={(event) => event.preventDefault()}
+              onDrop={(event) => {
+                event.preventDefault();
+                const type = event.dataTransfer.getData("circuit/component-type");
+                if (isComponentType(type))
+                  placePart(
+                    type,
+                    screenToWorld(
+                      { x: event.clientX, y: event.clientY },
+                      event.currentTarget.getBoundingClientRect(),
+                      getSnapshot().editor.viewport,
+                    ),
+                  );
+              }}
+            />
+          </main>
+
+          <aside className="sidebar-right" aria-label="Inspector">
+            <div className="inspector-tabs" role="tablist" aria-label="Inspector details">
+              {(['assignment', 'component'] as const).map((tab) => <button key={tab} type="button"
+                role="tab" id={`${inspectorId}-${tab}-tab`} aria-controls={`${inspectorId}-${tab}-panel`}
+                aria-selected={inspectorTab === tab} tabIndex={inspectorTab === tab ? 0 : -1}
+                onClick={() => setInspectorTab(tab)} onKeyDown={(event) => {
+                  if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
+                  event.preventDefault();
+                  const next = event.key === 'Home' ? 'assignment' : event.key === 'End' ? 'component' : tab === 'assignment' ? 'component' : 'assignment';
+                  setInspectorTab(next);
+                  document.getElementById(`${inspectorId}-${next}-tab`)?.focus();
+                }}>{tab === 'assignment' ? 'Assignment Details' : 'Component Details'}</button>)}
+            </div>
+            <div className="inspector-body">
+              <div role="tabpanel" id={`${inspectorId}-assignment-panel`} aria-labelledby={`${inspectorId}-assignment-tab`} hidden={inspectorTab !== 'assignment'}>
+                <AssignmentDetails key={`${assignmentId}-${userId}`} assignmentId={assignmentId} userId={userId} />
+              </div>
+              <div role="tabpanel" id={`${inspectorId}-component-panel`} aria-labelledby={`${inspectorId}-component-tab`} hidden={inspectorTab !== 'component'}>
+                <Inspector key={selectedComponent?.id ?? 'empty'} />
+              </div>
+            </div>
+          </aside>
+        </div>
       </div>
 
-      <StatusBar />
       <Modal />
-    </>
+    </div>
   );
 }
-
 
 async function updateAssignment(
   assignmentId: number,
