@@ -126,6 +126,11 @@ npm run dev
 npm --prefix backend run dev
 ```
 
+```sh
+Professor testing account: Jahan_nnn | CMPE110IsSoFun
+Student testing account: Xin_Chao | IAmSoLost
+```
+
 Open [http://localhost:5173](http://localhost:5173) and sign in with a development account. The backend responds at [http://localhost:5001](http://localhost:5001).
 
 The Vite development server uses port 5173 with strict port checking. The frontend currently calls `http://localhost:5001` directly; there is no configurable API base URL.
